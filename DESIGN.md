@@ -4,7 +4,7 @@
 
 **Status:** Accepted (1 Dec 2026). Items still marked **Decide** need the owner's answer before that part is built.
 
-**Goal:** every Azure resource that Liraspaces uses is created by Terraform only, from one GitHub repository. Each service has a reusable module; each environment (dev, QA, prod) has its own folder that puts the modules together, its own `.tfvars` and its own state file. Everything runs in the owner's own Azure subscription, in Central India.
+**Goal:** every Azure resource that Liraspaces uses is created by Terraform only, from one GitHub repository. Each service has a reusable module; each environment (dev, prod) has its own folder that puts the modules together, its own `.tfvars` and its own state file. Everything runs in the owner's own Azure subscription, in Central India.
 
 ---
 
@@ -21,9 +21,9 @@ Every change, by anyone or any AI assistant, follows these. `CLAUDE.md` and `CON
 **Structure**
 5. `infra-modules/` holds one folder per service with `main.tf`, `providers.tf`, `variables.tf`, `outputs.tf`, `locals.tf`, `README.md` and `env/terraform.tfvars`.
 6. Every module can be run on its own, from its own folder.
-7. `lira-state-bootstrap` creates only the state resource group, the storage account and its containers.
+7. `lira-state-bootstrap` creates only the state resource group, the storage account and its containers, plus the one data-plane role that lets the owner use that account (shared keys are off, so without it the state cannot be read or written).
 8. `liraspaces-foundation` creates each environment's resource group, VNet and subnets.
-9. `liraspaces-dev`, `liraspaces-qa` and `liraspaces-prod` are three separate folders, each with its own code, calling the modules.
+9. `liraspaces-dev` and `liraspaces-prod` are separate folders, each with its own code, calling the modules. There is no QA environment (owner's decision, 1 Dec 2026).
 
 **Code**
 10. Data blocks go only in the environment folders (current client config, resource group, VNet, subnets). Never in modules.
@@ -37,7 +37,7 @@ Every change, by anyone or any AI assistant, follows these. `CLAUDE.md` and `CON
 **Secrets and the public repository**
 17. Secrets are `sensitive` and never appear in logs or output.
 18. `terraform.tfvars` is committed: names and ids only, no secrets.
-19. The subscription id is passed as an environment variable (`ARM_SUBSCRIPTION_ID`).
+19. The subscription id is the variable `subscription_id`, read by every `provider` block, with its value in the committed `env/*.tfvars` (an identifier, not a credential). `ARM_SUBSCRIPTION_ID` is not used. (Changed 1 Dec 2026 on the owner's request.)
 20. The repository is public on GitHub Free.
 
 **State**
@@ -75,6 +75,7 @@ Each service is one module in `infra-modules/` and one ticket in the Liraspaces 
 |---|---|---|---|---|
 | 1 | Resource group | One per environment, one for Terraform state | `resource-group` | LTF-8 |
 | 2 | Virtual network and subnets | Private endpoints, the Container Apps environment, VMs and (later) the deployment agent | `virtual-network` | LTF-9 |
+| 2a | Network security groups | One NSG per subnet key (`pe`, `cae`, `vm`, `agents`); rules come from tfvars as services need them | `network-security-group` | to be assigned |
 | 3 | Storage account (Blob) | Ticket attachments (private `attachments` container, CORS for the site address only); also the Terraform state account | `storage-account` | LTF-10 |
 | 4 | Private DNS zones | Name resolution for private endpoints (`privatelink.*` zones linked to the VNet) | `private-dns-zone` | LTF-24 |
 | 5 | Private endpoints | Storage, Key Vault, PostgreSQL and the registry reachable only from the VNet | `private-endpoint` | LTF-25 |
@@ -101,7 +102,7 @@ A GitHub repository, `LiraSpaces-Infra`, under the owner's account. Friends are 
 
 **Decided (30 Nov 2026):** GitHub Free, so the repository is **public**: on Free, branch protection and rulesets work only on public repositories.
 
-**Decided (1 Dec 2026):** each `env/*.tfvars` is **committed**. It holds names, regions, SKUs, address ranges and resource ids, none of them secret (a subscription id is an identifier, not a credential). The subscription for the provider comes from `ARM_SUBSCRIPTION_ID`, set after `az login`, never from a file. Passwords, keys, connection strings, SAS tokens, state and plan files are never committed; a password comes from `random_password` stored in Key Vault, or a `sensitive` variable set through `TF_VAR_...`.
+**Decided (1 Dec 2026):** each `env/*.tfvars` is **committed**. It holds names, regions, SKUs, address ranges and resource ids, none of them secret (a subscription id is an identifier, not a credential). The subscription for the provider is the variable `subscription_id`, whose value is in every `env/*.tfvars` file (decided 1 Dec 2026; it goes away with the module provider blocks). Passwords, keys, connection strings, SAS tokens, state and plan files are never committed; a password comes from `random_password` stored in Key Vault, or a `sensitive` variable set through `TF_VAR_...`.
 
 **Decided (1 Dec 2026), the owner's layout:**
 
@@ -112,26 +113,26 @@ LiraSpaces-Infra/
 │   ├── resource-group/
 │   │   ├── main.tf  providers.tf  variables.tf  outputs.tf  locals.tf  README.md
 │   │   └── env/terraform.tfvars         # committed test values: names and ids of the dev resource group, VNet, subnets
-│   ├── virtual-network/                 # VNet + subnets
+│   ├── virtual-network/                 # VNet + subnets (+ NSG association)
+│   ├── network-security-group/          # NSGs and their rules, one NSG per subnet key
 │   ├── storage-account/  private-dns-zone/  private-endpoint/  virtual-machine/
 │   └── key-vault/  container-registry/  postgresql-flexible/  container-apps/  ...   (each author's module)
-├── lira-state-bootstrap/                # run once: rg-lira-tfstate-shared-cin, the state account, containers bootstrap/dev/qa/prod
+├── lira-state-bootstrap/                # run once: rg-lira-tfstate-shared-cin, the state account, containers tfstate-bootstrap/-dev/-prod
 │   ├── main.tf  providers.tf  variables.tf  outputs.tf  locals.tf  README.md
 │   └── env/terraform.tfvars
 ├── liraspaces-foundation/               # ONE set of code, one state per environment
 │   ├── main.tf  providers.tf  backend.tf  variables.tf  outputs.tf  locals.tf  README.md
-│   └── env/dev.tfvars  qa.tfvars  prod.tfvars
+│   └── env/dev.tfvars  prod.tfvars
 │                                        # per environment: rg-lira-<env>-cin, VNet, subnets; later the agent VM and DNS zones
 ├── liraspaces-dev/                      # its own code; data.tf reads the dev foundation; calls the service modules
 │   ├── main.tf  providers.tf  backend.tf  data.tf  variables.tf  outputs.tf  locals.tf  README.md
 │   └── env/terraform.tfvars
-├── liraspaces-qa/                       # same files, its own code
 └── liraspaces-prod/                     # same files, its own code
 ```
 
 **Three separate environment folders, not one root with per-environment tfvars.** The owner chose this so that environments can differ on purpose as they grow (prod gets a feature before or after dev) without `count` switches in shared code. The cost is that a change is copied to each folder; the modules keep that small. The one shared root is `liraspaces-foundation`, which holds only the network, so its code rarely changes.
 
-**Running a module on its own:** each module's `providers.tf` holds the `terraform` block and a `provider "azurerm" { features {} }` block, so an author runs `terraform apply -var-file=env/terraform.tfvars` inside the module folder with local state. The cost of a provider block inside a module: a caller may not use `count`, `for_each` or `depends_on` on that module call (loops go inside the module, over maps), and a module call is removed by destroying its resources first (`terraform destroy -target=module.<name>`), then deleting the block. `depends_on` is not needed anyway: passing `data.azurerm_resource_group.this.name` or another module's output already orders the work.
+**Running a module on its own:** each module's `providers.tf` holds the `terraform` block and a `provider "azurerm" { subscription_id = var.subscription_id, features {} }` block, so an author runs `terraform apply -var-file=env/terraform.tfvars` inside the module folder with local state. The cost of a provider block inside a module: a caller may not use `count`, `for_each` or `depends_on` on that module call (loops go inside the module, over maps), and a module call is removed by destroying its resources first (`terraform destroy -target=module.<name>`), then deleting the block. **`depends_on` (owner's decision, 1 Dec 2026):** every module call in a root lists `depends_on` for the blocks it relies on, even where a reference already orders the work, so no dependency is left to inference. It goes in the calling root's module block, never inside the module's own `main.tf`. Terraform forbids it while a module has its own provider block, so it starts when the module provider blocks are removed: until then each module call carries the line commented out (`# depends_on = [module.x]`) with a note, and resources inside a module or root (not module calls) already use an active `depends_on`.
 
 We do not use Terraform CLI workspaces for environments. They share one backend and one set of credentials, so a mistyped `workspace select` can change prod.
 
@@ -139,7 +140,7 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 
 ## 3. Module standard (every module, every author)
 
-- **Data blocks live only in the environment folders** (`liraspaces-dev`, `-qa`, `-prod`, in `data.tf`): `azurerm_client_config` (the tenant id for Key Vault and the caller's object id), and the environment's resource group, VNet and subnets made by `liraspaces-foundation`. Their `.name` and `.id` are passed into each module call. **A module never has a data block.** It takes names and ids as variables, so the same module works in dev, QA, prod, in an author's standalone test, and in a root that creates the resource group in the same apply (a data block there is read at plan, before the group exists, and fails). During development the owner has already made the dev resource group and VNet, so authors put those names and ids straight into their module's `env/terraform.tfvars`.
+- **Data blocks live only in the environment folders** (`liraspaces-dev`, `-prod`, in `data.tf`): `azurerm_client_config` (the tenant id for Key Vault and the caller's object id), and the environment's resource group, VNet and subnets made by `liraspaces-foundation`. Their `.name` and `.id` are passed into each module call. **A module never has a data block.** It takes names and ids as variables, so the same module works in dev, prod, in an author's standalone test, and in a root that creates the resource group in the same apply (a data block there is read at plan, before the group exists, and fails). During development the owner has already made the dev resource group and VNet, so authors put those names and ids straight into their module's `env/terraform.tfvars`.
 - **Inputs:** typed variables with a `description` and a `validation` block (condition and error message) wherever a value has rules (names, SKUs, CIDRs). Use `optional()` object attributes in place of long lists of flags. A variable has no default when getting it wrong would be costly.
 - **Conditions:** `precondition` or `postcondition` in `lifecycle` blocks where they protect something real (subnet CIDRs inside the VNet's address space, a private endpoint with at least one DNS zone id).
 - **No `backend` block in a module; a `provider` block is allowed** so the module can be run on its own (section 2). `providers.tf` pins Terraform v1.16.7 and azurerm 5.15.0 exactly.
@@ -147,7 +148,9 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 - **Tags on everything** (the required keys are under "Tags" below): `tags = merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })`, with `lifecycle { ignore_changes = [tags["CreatedDate"]] }` so plans stay clean. Callers build `var.tags` with `merge(common tags, call-specific tags)` in the module block.
 - **Reusable code:** `for_each` over maps (subnets, containers, DNS zones, rules) and built-in functions (`merge`, `lookup`, `try`, `coalesce`, `cidrsubnet`, `toset`) in place of repeated blocks.
 - **Comments wherever they help:** every resource, data block, module call, variable group and non-obvious expression has a short comment saying what it is for and why it is set that way, so a reader new to Terraform can follow the file.
-- **Secure defaults:** public network access off where the service allows it (a variable turns it on while testing), TLS 1.2 minimum, HTTPS only, shared key access off where supported, diagnostic settings sent to Log Analytics when a workspace id is given, `prevent_destroy` on data stores (PostgreSQL, Storage, Key Vault) in prod.
+- **Network security (decided 2 Dec 2026):** NSGs are their own module (`network-security-group`: a map of NSGs, each with a map of rules, created with `for_each` inside the module). `liraspaces-foundation` creates one NSG per subnet key and passes the ids to `virtual-network` as `network_security_group_ids` (keyed by subnet key), and that module makes the association, so the VNet module never knows the rules. The baseline is Azure's default rules (VNet traffic allowed, Internet inbound denied); rules are added in the tfvars as a service needs them (for example the Container Apps rules when that module arrives). The `pe` subnet sets `private_endpoint_network_policies = "NetworkSecurityGroupEnabled"` so its NSG applies to private endpoints, and `default_outbound_access_enabled = false` because it never needs the internet; `vm`, `agents` and `cae` keep default outbound access until a NAT gateway is decided.
+- **Resource local names say what the resource is:** never `this`. Use the service or role, e.g. `azurerm_resource_group.resource_group`, `azurerm_storage_account.storage_account`, `azurerm_subnet.subnet`, `azurerm_management_lock.resource_group_lock`. Where one module holds two resources of one type, name each by its job (`vnet_link`, not `this`).
+- **Secure defaults:** public network access off where the service allows it (a variable turns it on while testing), TLS 1.2 minimum, HTTPS only, shared key access off where supported, diagnostic settings sent to Log Analytics when a workspace id is given, protection from deletion on data stores in prod. `prevent_destroy` cannot take a variable, so a module does not hold it: the resource-group module's optional lock (`resource_group_lock_enabled`, `lock_level`) protects a whole group, and a data-store module that needs `prevent_destroy` documents that the prod folder sets it.
 - **Outputs:** only what callers need (ids, names, FQDNs). A secret is never an output. If one has to be, it is `sensitive = true`.
 - **Every module ships with** a `README.md` (terraform-docs plus the author's notes) and its committed `env/terraform.tfvars`.
 - **Authors follow `CONTRIBUTING.md`** in the infra repository: the step-by-step guide for anyone writing a module.
@@ -158,7 +161,7 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 <type>-lira-[<role>]-<env>-<region>
 ```
 
-- `type` first: the abbreviation below. `lira` always. `role` only when there are several of one type (`web`/`api`, subnet purposes). `env` is `dev`, `qa`, `prod`, or `shared` for the state resources. `region` is last: `cin` (Central India, `centralindia`); the region is confirmed in the portal before the first apply.
+- `type` first: the abbreviation below. `lira` always. `role` only when there are several of one type (`web`/`api`, subnet purposes). `env` is `dev`, `prod`, or `shared` for the state resources. `region` is last: `cin` (Central India, `centralindia`); the region is confirmed in the portal before the first apply.
 - Hyphens wherever Azure allows them; where it does not (storage account, container registry) the same parts are joined with nothing between.
 - No author name in names (it goes in a tag). If a name that must be unique across Azure is taken, add `01` before the region.
 - Key Vault keeps a deleted vault's name reserved during soft delete, so a test vault is purged after `destroy` (the provider does this when purge protection is off, which it is outside prod).
@@ -168,9 +171,10 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 | Resource group | `rg` | `rg-lira-dev-cin`; state: `rg-lira-tfstate-shared-cin` |
 | Virtual network | `vnet` | `vnet-lira-dev-cin` |
 | Subnet | `snet` | `snet-lira-pe-dev-cin`, `snet-lira-cae-dev-cin`, `snet-lira-vm-dev-cin`, `snet-lira-agents-dev-cin` |
+| Network security group | `nsg` | `nsg-lira-pe-dev-cin`, `nsg-lira-cae-dev-cin`, `nsg-lira-vm-dev-cin`, `nsg-lira-agents-dev-cin` |
 | Network security group | `nsg` | `nsg-lira-vm-dev-cin` |
 | Storage account | `sa` | `saliraattachdevcin`; state: `saliratfstatesharedcin` |
-| Blob container | (plain) | `attachments`; state: `bootstrap`, `dev`, `qa`, `prod` |
+| Blob container | (plain) | `attachments`; state: `tfstate-bootstrap`, `tfstate-dev`, `tfstate-prod` (Azure container names need 3 or more characters, hence the `tfstate-` prefix) |
 | Container registry | `acr` | `acrliradevcin` |
 | Key Vault | `kv` | `kv-lira-dev-cin` |
 | PostgreSQL Flexible Server | `psql` | `psql-lira-dev-cin` (database `lira`) |
@@ -185,6 +189,9 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 | Private endpoint | `pep` | `pep-lira-kv-dev-cin` |
 | Private endpoint NIC | `nic` | `nic-lira-pepkv-dev-cin` |
 | DNS zone VNet link | `vnetlink` | `vnetlink-lira-vault-dev-cin` |
+| Private endpoint connection | `psc` | `psc-lira-kv-dev-cin` |
+| Private endpoint DNS zone group | `pdzg` | `pdzg-lira-kv-dev-cin` |
+| Management lock | `lock` | `lock-lira-tfstate-shared-cin` |
 | Private DNS zone | (fixed by Azure) | `privatelink.vaultcore.azure.net` |
 | Virtual machine | `vm` | `vm-lira-agent-dev-cin` |
 | VM NIC, OS disk, public IP | `nic`, `osdisk`, `pip` | `nic-lira-vmagent-dev-cin`, `osdisk-lira-vmagent-dev-cin`, `pip-lira-vmagent-dev-cin` |
@@ -195,10 +202,15 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 
 | Key | Value | Set by |
 |---|---|---|
-| `Application` | `Lira` | Caller (root or module tfvars) |
-| `Environment` | `dev`, `qa`, `prod`, `shared` | Caller |
+| `Application` | `Lira Spaces` | Caller (root or module tfvars) |
+| `Environment` | `dev`, `prod`, `shared` | Caller |
 | `Owner` | the person accountable for the environment (first name) | Caller |
-| `CostCenter` | `Lira` | Caller |
+| `CostCenter` | per calling root: `CC-Bootstrap` (`lira-state-bootstrap`), `CC-Foundation` (`liraspaces-foundation`, the same for dev and prod), `CC-Dev` (`liraspaces-dev`). One value per calling root, so every resource it creates shares it | Caller |
+| `CostCenterEnvironment` | the cost centre split by environment: `CC-Foundation-Dev`, `CC-Foundation-Prod`; the same as `CostCenter` where a root has one environment | Caller |
+| `Purpose` | what the calling root is for: `State management - Bootstrap-Resources`, `Lira Spaces Foundation-Resources`, `Lira Spaces Dev-Resources` | Caller |
+| `BusinessContact` | one name, initial first: `Y Varun Tej` (never an email) | Caller |
+| `SupportContact` | two names joined with `;`: `T Sumanth; K Naveen` (never emails) | Caller |
+| `Criticality` | `high`, `medium` or `low`: `high` for bootstrap and foundation, `low` for dev | Caller |
 | `ManagedBy` | `Terraform` | Caller |
 | `Repository` | `LiraSpaces-Infra` | Caller |
 | `TerraformRoot` | the folder that deployed it: `liraspaces-dev`, `lira-state-bootstrap`, or the module folder while testing | Caller |
@@ -207,7 +219,7 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 | `CreatedDate` | `YYYY-MM-DD`, from `timestamp()`, then ignored on later changes | The module itself |
 | `DataClassification` (optional) | `Confidential` on Storage, Key Vault, PostgreSQL; `Internal` elsewhere | Caller, where it applies |
 
-Inside a module: `tags = merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })`, where `local.module_tags = { Module = "key-vault", ModuleAuthor = "<name>" }`. The repository is public, so tag values hold first names or usernames only.
+Inside a module: `tags = merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })`, where `local.module_tags = { Module = "key-vault", ModuleAuthor = "<name>" }`. The repository is public, so tag values hold names (initial first, e.g. `Y Varun Tej`) or usernames, never emails. Each calling root (`lira-state-bootstrap`, `liraspaces-foundation`, `liraspaces-dev`) sets the caller tags in its tfvars and passes them to every module; a module test sets generic values (`CC-Module-Test`).
 
 ---
 
@@ -220,33 +232,32 @@ Inside a module: `tags = merge(var.tags, local.module_tags, { CreatedDate = form
 | Root | Who | Backend | Container / key |
 |---|---|---|---|
 | A module run on its own | Each author | **Local** (git-ignored) | none |
-| `lira-state-bootstrap` | Owner, once | Local first, then `terraform init -migrate-state` into the account it created | `bootstrap` / `bootstrap.tfstate` |
-| `liraspaces-foundation` | Owner, then the pipeline | Remote | `<env>` / `foundation.tfstate` |
-| `liraspaces-dev`, `-qa`, `-prod` | Owner, then the pipeline | Remote | `<env>` / `liraspaces.tfstate` |
+| `lira-state-bootstrap` | Owner, once | Local first, then `terraform init -migrate-state` into the account it created | `tfstate-bootstrap` / `bootstrap.tfstate` |
+| `liraspaces-foundation` | Owner, then the pipeline | Remote | `tfstate-<env>` / `foundation.tfstate` |
+| `liraspaces-dev`, `-prod` | Owner, then the pipeline | Remote | `tfstate-<env>` / `liraspaces.tfstate` |
 
 ```
 saliratfstatesharedcin  (rg-lira-tfstate-shared-cin)
-├── bootstrap/   bootstrap.tfstate
-├── dev/         foundation.tfstate   liraspaces.tfstate
-├── qa/          foundation.tfstate   liraspaces.tfstate
-└── prod/        foundation.tfstate   liraspaces.tfstate
+├── tfstate-bootstrap/   bootstrap.tfstate
+├── tfstate-dev/         foundation.tfstate   liraspaces.tfstate
+└── tfstate-prod/        foundation.tfstate   liraspaces.tfstate
 ```
 
-**A container per environment** so access is granted per environment: the dev pipeline identity gets `Storage Blob Data Contributor` on `dev` only and can never touch prod state.
+**A container per environment** so access is granted per environment: the dev pipeline identity gets `Storage Blob Data Contributor` on `tfstate-dev` only and can never touch prod state.
 
-**Backend settings:** each environment folder's `backend.tf` holds every value, its own container included, so `terraform init` needs no arguments there. `liraspaces-foundation/backend.tf` leaves out `container_name`, which is given at init: `terraform init -reconfigure -backend-config="container_name=qa"`, then `plan -var-file=env/qa.tfvars`. A `check` block compares `var.environment` with the resource group it manages, so a mix-up fails at plan. Only `init` takes backend settings; `plan`, `apply` and `destroy` use what `init` saved. In Azure DevOps each job starts clean and runs its own `init` (section 5).
+**Backend settings:** each environment folder's `backend.tf` holds every value, its own container included, so `terraform init` needs no arguments there. `liraspaces-foundation/backend.tf` leaves out `container_name`, which is given at init: `terraform init -reconfigure -backend-config="container_name=tfstate-prod"`, then `plan -var-file=env/prod.tfvars`. A `check` block compares `var.environment` with the resource group it manages, so a mix-up shows at plan as a warning (a `check` block warns and never stops the run: read the plan before applying). Only `init` takes backend settings; `plan`, `apply` and `destroy` use what `init` saved. In Azure DevOps each job starts clean and runs its own `init` (section 5).
 
 **State storage account** (made by `lira-state-bootstrap`):
 
-- Standard LRS for now (a variable), containers `bootstrap`, `dev`, `qa`, `prod`, private access.
+- Standard LRS for now (a variable), containers `tfstate-bootstrap`, `tfstate-dev`, `tfstate-prod`, private access.
 - Blob versioning on, soft delete 30 days, container soft delete on: a damaged state can be restored.
 - **Entra ID authentication, not access keys:** `use_azuread_auth = true` in the backend and shared key access switched off on the account.
-- **Public endpoint, restricted:** laptops and pipeline agents must reach it, so it is not made private. The firewall defaults to Deny and allows the owner's IP, and later the agent subnet through a `Microsoft.Storage` service endpoint (no private DNS needed).
+- **Public endpoint, restricted:** laptops and pipeline agents must reach it, so it is not made private. The firewall defaults to Deny and allows the owner's IP (given as `TF_VAR_allowed_ip_addresses`, never committed), and later the agent subnet through a `Microsoft.Storage` service endpoint (no private DNS needed).
 - Locking: the azurerm backend locks state with a blob lease. Nothing else is needed.
-- A `CanNotDelete` lock on `rg-lira-tfstate-shared-cin`, never on an environment's resource group (it would block `destroy`).
+- A `CanNotDelete` lock on `rg-lira-tfstate-shared-cin`, switched by `resource_group_lock_enabled` in the bootstrap tfvars. It is `false` while testing (a lock blocks `destroy`, including the resources inside the group); set it to `true` when needed, and back to `false` and apply before any destroy. Never lock an environment's resource group. Other roots can set the same variable in their tfvars.
 - The state can hold secrets (section 7), so access to this account is access to secrets. Keep the list of people short.
 
-**Going private later:** the agent VM for each environment goes in that environment's VNet (`snet-agents`), made by `liraspaces-foundation`, so it exists before any private resource. One agent per environment, because one VNet cannot link two private DNS zones of the same name (dev's and QA's `privatelink.vaultcore.azure.net`). Address ranges never overlap, so peering stays possible: hub 10.0.0.0/16, dev 10.10.0.0/16, QA 10.20.0.0/16, prod 10.30.0.0/16.
+**Going private later:** the agent VM for each environment goes in that environment's VNet (`snet-lira-agents-dev-cin`), made by `liraspaces-foundation`, so it exists before any private resource. One agent per environment, because one VNet cannot link two private DNS zones of the same name (dev's and prod's `privatelink.vaultcore.azure.net`). Address ranges never overlap, so peering stays possible: hub 10.0.0.0/16, dev 10.10.0.0/16, prod 10.30.0.0/16.
 
 ---
 
@@ -263,7 +274,7 @@ saliratfstatesharedcin  (rg-lira-tfstate-shared-cin)
 
 | Thing | Where | How |
 |---|---|---|
-| Terraform code and pipeline YAML | GitHub `liraspaces-infra` | PR review and branch rules (section 6) |
+| Terraform code and pipeline YAML | GitHub `LiraSpaces-Infra` | PR review and branch rules (section 6) |
 | Link from Azure DevOps to GitHub | Azure DevOps **GitHub service connection** (the Azure Pipelines GitHub app) | Triggers a pipeline on PRs and on merges to `main` |
 | Azure sign-in for the pipeline | Azure DevOps **Azure Resource Manager service connection** with **workload identity federation** | No client secret exists to store or rotate. One connection per environment, each limited to its own resource group or subscription |
 | Values that must stay secret (Google client secret, mail connection string, and the like) | **Azure Key Vault**, shown to the pipeline through an Azure DevOps **variable group linked to that Key Vault** (Pipelines, Library) | The pipeline maps a secret to `TF_VAR_<name>` in the step's `env`. The variable is `sensitive = true`. Azure DevOps masks it in logs |
@@ -302,7 +313,7 @@ Also switch on: Dependabot alerts and version updates for the `terraform` ecosys
 
 ## 7. Secrets: never in code, logs or plan output
 
-1. **No secret in any `.tf` or `.tfvars` file in git.** `.gitignore` holds `*.tfstate*`, `.terraform/`, `*.tfplan`, `crash.log` and `*.auto.tfvars`. `.terraform.lock.hcl` **is** committed.
+1. **No secret in any `.tf` or `.tfvars` file in git.** `.gitignore` holds `.terraform/`, `*.tfstate`, `*.tfstate.*`, `*.tfplan`, `crash.log`, `crash.*.log`, the `override.tf*` files, `.terraform.tfstate.lock.info`, `.env`, `.terraformrc` and `terraform.rc`. `*.tfvars` and `.terraform.lock.hcl` are **committed**: tfvars hold names and ids only, so anything secret or personal (a password, the owner's IP for a firewall) is passed as `TF_VAR_...`.
 2. **Generate secrets inside Azure, not on a laptop.** Terraform creates a random value and stores it in Key Vault. Apps read it with their managed identity: a Container App secret with `key_vault_secret_id` and `identity`. Nobody types a password.
 3. **Prefer values that never reach state.** Use ephemeral resources and write-only arguments (Terraform 1.11 and later) wherever the azurerm and random providers support them for that resource, for example a Key Vault secret's write-only value and the PostgreSQL admin password. **Check each one in the provider documentation before relying on it.** Where they are not supported, the value is in state, which is why section 4 protects the state account.
 4. **Better still, no secret at all:** managed identity for registry pulls (`AcrPull`), Blob access (`Storage Blob Data Contributor`) and Key Vault (`Key Vault Secrets User`). Microsoft Entra authentication on PostgreSQL where the app supports it. That removes today's registry admin password and storage key.
@@ -345,7 +356,7 @@ Input: my working notes, the module's variables.tf, outputs.tf and main.tf, and 
 Write the LLD in Markdown with these sections:
 1. Purpose and scope. 2. Azure resources created (type, name pattern, SKU, region) as a table.
 3. Inputs and outputs (from the code; do not invent any). 4. Security: network exposure, identity and RBAC, encryption, secrets handling, which values are sensitive.
-5. Dependencies on other modules and what this module expects of them. 6. Environment differences (dev, QA, prod).
+5. Dependencies on other modules and what this module expects of them. 6. Environment differences (dev, prod).
 7. Operations: how to deploy, test, upgrade, roll back and destroy; monitoring and alerts. 8. Cost drivers. 9. Risks and open questions.
 Rules: use only facts from my input; where something is missing, write "TBD: <question>" instead of guessing.
 No secrets, keys or real subscription ids in the output. Plain, short sentences.
@@ -357,12 +368,12 @@ No secrets, keys or real subscription ids in the output. Plain, short sentences.
 
 The task list is the Liraspaces TF space in Lira (LTF tickets, each with its owner), mirrored in the team sheet. Section 1 maps each service to its module and ticket. Repository setup and policies are LTF-2 to LTF-6, LTF-22 and LTF-23.
 
-Order: the owner's modules (resource group, VNet, storage account, private DNS zone, private endpoint), then `lira-state-bootstrap`, then `liraspaces-foundation` for dev. After that the other modules are written in parallel, each tested in `rg-lira-dev-cin`. Then `liraspaces-dev` wires them together, followed by QA, prod and the Azure DevOps pipelines. Database migrations run as a pipeline step after apply: Terraform does not run SQL.
+Order: the owner's modules (resource group, VNet, storage account, private DNS zone, private endpoint), then `lira-state-bootstrap`, then `liraspaces-foundation` for dev. After that the other modules are written in parallel, each tested in `rg-lira-dev-cin`. Then `liraspaces-dev` wires them together, followed by prod and the Azure DevOps pipelines. Database migrations run as a pipeline step after apply: Terraform does not run SQL.
 
 ---
 
 ## 11. Open decisions
 
 1. PR checks in GitHub Actions now, or wait for Azure DevOps (section 5).
-2. Separate prod by subscription or only by resource group (ADR-0006 leaves this open). Environments are dev, QA and prod (section 2).
+2. Separate prod by subscription or only by resource group (ADR-0006 leaves this open). Environments are dev and prod (section 2).
 Decided since: the repository is public on GitHub Free (section 2); Terraform v1.16.7 and azurerm 5.15.0, pinned exactly (confirmed on the registry before the first module). Who owns which task is in the Liraspaces TF space in Lira (LTF tickets).

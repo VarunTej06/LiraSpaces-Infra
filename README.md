@@ -1,0 +1,151 @@
+# LiraSpaces-Infra
+
+Terraform for Liraspaces on Azure, in Central India (`centralindia`, short `cin`). Every Azure resource Liraspaces uses is created here and nowhere else. The repository is public.
+
+The reasoning behind every choice is in [DESIGN.md](DESIGN.md). To write a module, read [CONTRIBUTING.md](CONTRIBUTING.md). AI assistants follow [CLAUDE.md](CLAUDE.md).
+
+**Versions (pinned exactly):** Terraform CLI 1.16.7, azurerm provider 5.15.0.
+
+## Folder structure
+
+```
+LiraSpaces-Infra/
+├── README.md  CONTRIBUTING.md  CLAUDE.md  DESIGN.md  .gitignore
+├── docs/module-readme-template.md       # the sections every module README needs
+├── infra-modules/                       # one folder per service; no data blocks; each runs on its own
+│   └── <module>/  main.tf providers.tf variables.tf outputs.tf locals.tf README.md  env/terraform.tfvars
+├── lira-state-bootstrap/                # run once: the state resource group, account and containers
+├── liraspaces-foundation/               # one code set; env/dev.tfvars, prod.tfvars
+├── liraspaces-dev/                      # dev: reads the foundation, calls the modules (today: attachments storage)
+├── liraspaces-prod/                     # (to come) same files, its own code and state
+```
+
+## The three layers
+
+1. **Bootstrap** (`lira-state-bootstrap`): run once by the owner. Creates `rg-lira-tfstate-shared-cin` and the state account `saliratfstatesharedcin` with containers `tfstate-bootstrap`, `tfstate-dev`, `tfstate-prod`.
+2. **Foundation** (`liraspaces-foundation`): per environment, the resource group, the VNet and the subnets. One set of code; the environment is chosen by the `-var-file` and the backend container.
+3. **Environments** (`liraspaces-dev` now; `-prod` to come): separate folders that read the foundation with data blocks and call the service modules. Each has its own state.
+
+Modules sit beside these layers: they hold no state and no data blocks, and each can be run on its own for testing.
+
+## Naming convention
+
+`<type>-lira-[<role>]-<env>-<region>`. Hyphens wherever Azure allows them; storage accounts and registries join the parts with nothing between. No author name in a name.
+
+| Resource | Type | Dev example |
+|---|---|---|
+| Resource group | `rg` | `rg-lira-dev-cin`; state: `rg-lira-tfstate-shared-cin` |
+| Virtual network | `vnet` | `vnet-lira-dev-cin` |
+| Subnet | `snet` | `snet-lira-pe-dev-cin`, `snet-lira-cae-dev-cin`, `snet-lira-vm-dev-cin`, `snet-lira-agents-dev-cin` |
+| Network security group | `nsg` | `nsg-lira-pe-dev-cin`, `nsg-lira-cae-dev-cin`, `nsg-lira-vm-dev-cin`, `nsg-lira-agents-dev-cin` |
+| Network security group | `nsg` | `nsg-lira-vm-dev-cin` |
+| Storage account | `sa` | `saliraattachdevcin`; state: `saliratfstatesharedcin` |
+| Blob container | (plain) | `attachments`; state: `tfstate-bootstrap`, `tfstate-dev`, `tfstate-prod` |
+| Container registry | `acr` | `acrliradevcin` |
+| Key Vault | `kv` | `kv-lira-dev-cin` |
+| PostgreSQL Flexible Server | `psql` | `psql-lira-dev-cin` |
+| Container Apps environment | `cae` | `cae-lira-dev-cin` |
+| Container app | `ca` | `ca-lira-web-dev-cin`, `ca-lira-api-dev-cin` |
+| Managed identity | `id` | `id-lira-api-dev-cin` |
+| Log Analytics workspace | `log` | `log-lira-dev-cin` |
+| Application Insights | `appi` | `appi-lira-dev-cin` |
+| Diagnostic setting | `diag` | `diag-lira-kv-dev-cin` |
+| Action group | `ag` | `ag-lira-dev-cin` |
+| Alert | `alert` | `alert-lira-psqlcpu-dev-cin` |
+| Private endpoint | `pep` | `pep-lira-kv-dev-cin` |
+| Private endpoint NIC | `nic` | `nic-lira-pepkv-dev-cin` |
+| Private endpoint connection | `psc` | `psc-lira-kv-dev-cin` |
+| Private endpoint DNS zone group | `pdzg` | `pdzg-lira-kv-dev-cin` |
+| DNS zone VNet link | `vnetlink` | `vnetlink-lira-vault-dev-cin` |
+| Management lock | `lock` | `lock-lira-tfstate-shared-cin` |
+| Private DNS zone | (fixed by Azure) | `privatelink.vaultcore.azure.net` |
+| Virtual machine | `vm` | `vm-lira-agent-dev-cin` |
+| VM NIC, OS disk, public IP | `nic`, `osdisk`, `pip` | `nic-lira-vmagent-dev-cin`, `osdisk-lira-vmagent-dev-cin`, `pip-lira-vmagent-dev-cin` |
+
+## Tags
+
+Every resource carries these. A module rejects a call whose `var.tags` misses a caller key.
+
+| Key | Value | Set by |
+|---|---|---|
+| `Application` | `Lira Spaces` | Caller |
+| `Environment` | `dev`, `prod`, `shared` | Caller |
+| `Owner` | first name of the person accountable | Caller |
+| `CostCenter` | per calling root: `CC-Bootstrap` (`lira-state-bootstrap`), `CC-Foundation` (`liraspaces-foundation`, the same for dev and prod), `CC-Dev` (`liraspaces-dev`). One value per calling root, so every resource it creates shares it | Caller |
+| `CostCenterEnvironment` | the cost centre split by environment: `CC-Foundation-Dev`, `CC-Foundation-Prod`; the same as `CostCenter` where a root has one environment | Caller |
+| `Purpose` | what the calling root is for: `State management - Bootstrap-Resources`, `Lira Spaces Foundation-Resources`, `Lira Spaces Dev-Resources` | Caller |
+| `BusinessContact` | one name, initial first: `Y Varun Tej` (never an email) | Caller |
+| `SupportContact` | two names joined with `;`: `T Sumanth; K Naveen` (never emails) | Caller |
+| `Criticality` | `high`, `medium` or `low`: `high` for bootstrap and foundation, `low` for dev | Caller |
+| `ManagedBy` | `Terraform` | Caller |
+| `Repository` | `LiraSpaces-Infra` | Caller |
+| `TerraformRoot` | the folder that deployed it (`liraspaces-dev`, `lira-state-bootstrap`, or the module folder while testing) | Caller |
+| `Module` | the module folder name | The module (`locals`) |
+| `ModuleAuthor` | the author's first name or GitHub username, never an email | The module (`locals`) |
+| `CreatedDate` | `YYYY-MM-DD`, then ignored on later changes | The module |
+| `DataClassification` (optional) | `Confidential` on Storage, Key Vault, PostgreSQL; `Internal` elsewhere | Caller |
+
+## Modules
+
+| Module | Purpose | Author | Ticket | Status |
+|---|---|---|---|---|
+| `resource-group` | Resource group with optional lock | Varun Tej | LTF-8 | Drafted, validated, not applied |
+| `virtual-network` | VNet and subnets, with optional NSG association | Varun Tej | LTF-9 | Drafted, validated, not applied |
+| `network-security-group` | NSGs and their rules, one per subnet key | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `storage-account` | Secure blob storage and containers | Varun Tej | LTF-10 | Drafted, validated, not applied |
+| `private-dns-zone` | `privatelink.*` zones linked to VNets | Varun Tej | LTF-24 | Drafted, validated, not applied |
+| `private-endpoint` | Private endpoint with DNS zone group | Varun Tej | LTF-25 | Drafted, validated, not applied |
+| `key-vault` | Secrets | to be assigned | LTF-11 | Not started |
+| `container-registry` | Web and API images | to be assigned | LTF-12 | Not started |
+| `identity` | Managed identities and roles | to be assigned | LTF-13 | Not started |
+| `virtual-machine` | Self-hosted deployment agent | to be assigned | LTF-14 | Not started |
+| `postgresql-flexible` | PostgreSQL 16 | to be assigned | LTF-15 | Not started |
+| `container-apps` | Environment and apps | to be assigned | LTF-16 | Not started |
+| `log-analytics` | Log workspace | to be assigned | LTF-18 | Not started |
+| `app-insights` | Application Insights | to be assigned | LTF-19 | Not started |
+| `monitor-diagnostics` | Diagnostic settings | to be assigned | LTF-20 | Not started |
+| `alerts` | Alerts and action group | to be assigned | LTF-21 | Not started |
+
+## Prerequisites
+
+- An Azure account with access to the Liraspaces subscription, and a GitHub account invited to this repository.
+- Azure CLI and Terraform CLI **1.16.7** (see [CONTRIBUTING.md](CONTRIBUTING.md) for install steps).
+- The check tools: tflint, trivy, checkov, terraform-docs, gitleaks, pre-commit. Install the current stable release; the owner records the tested versions here:
+
+| Tool | Tested version |
+|---|---|
+| Terraform | 1.16.7 |
+| azurerm | 5.15.0 |
+| tflint, trivy, checkov, terraform-docs, gitleaks, pre-commit | not recorded yet |
+
+- The subscription id is the variable `subscription_id`, set in every `env/*.tfvars` (an identifier, not a secret).
+- A new subscription may need resource providers registered before a module can create its resource type (for example `Microsoft.App`, `Microsoft.DBforPostgreSQL`, `Microsoft.ContainerRegistry`, `Microsoft.KeyVault`). Terraform registers a core set itself; if an `apply` says a provider is not registered, run `az provider register --namespace <name>`.
+
+## Run a module on its own
+
+Every module has a provider block, so it runs from its own folder with local state (git-ignored):
+
+```
+cd infra-modules/<module>
+az login
+terraform init
+terraform fmt -recursive
+terraform validate
+terraform plan  -var-file=env/terraform.tfvars
+terraform apply -var-file=env/terraform.tfvars
+terraform destroy -var-file=env/terraform.tfvars
+```
+
+## Remove a module call
+
+A module that has its own provider block cannot be removed by just deleting its call. First destroy its resources, then delete the block:
+
+```
+terraform destroy -target=module.<name>
+```
+
+Then delete the `module "<name>"` block from the code and run `plan`: it should show no changes.
+
+## Checks
+
+`terraform fmt -recursive -check`, then `terraform init -backend=false` and `terraform validate` in every module and root. More in DESIGN.md section 8.

@@ -29,7 +29,7 @@ Region: centralindia (short cin). Confirm Container Apps and PostgreSQL Flexible
    module on its own, and how a module call is removed (destroy -target first). Link to DESIGN.md for the reasoning.
 3. CONTRIBUTING.md: the guide for friends who each write one or more service modules. Step by step and plain:
    - one-time setup: accept the GitHub and Azure invitations; install Azure CLI and Terraform v1.16.7 (and the check
-     tools you propose); clone; az login; set ARM_SUBSCRIPTION_ID;
+     tools you propose); clone; az login; the subscription id is the variable subscription_id in the tfvars;
    - branch naming (feat/<module>-<what>), one module per PR, squash merge, Conventional Commit titles;
    - create the module folder with exactly these files: main.tf, providers.tf, variables.tf, outputs.tf, locals.tf,
      README.md, env/terraform.tfvars (copy the shape from an existing module);
@@ -48,18 +48,22 @@ Region: centralindia (short cin). Confirm Container Apps and PostgreSQL Flexible
    to a rule, name, structure, version or step updates DESIGN.md first, then CLAUDE.md, CONTRIBUTING.md, README.md,
    the PROMPT-*.md files and the affected module READMEs in the same change, checked with git grep for the old wording,
    and the summary lists every file updated. This applies to every later session, not only this one.
-6. Modules in infra-modules/: resource-group, virtual-network (VNet plus subnets), storage-account, private-dns-zone,
-   private-endpoint. ModuleAuthor is "Varun Tej" in these.
+6. Modules in infra-modules/: resource-group, virtual-network (VNet plus subnets), network-security-group (added 2 Dec 2026),
+   storage-account, private-dns-zone, private-endpoint. ModuleAuthor is "Varun Tej" in these.
 7. lira-state-bootstrap/: only rg-lira-tfstate-shared-cin, the account saliratfstatesharedcin and containers
-   bootstrap, dev, qa, prod (DESIGN.md section 4: Entra-only, no shared keys, firewall default Deny with an allowed IP
+   tfstate-bootstrap, tfstate-dev, tfstate-prod (Azure container names need 3+ characters, hence the tfstate- prefix), plus the owner's Storage Blob Data Contributor role on the account (DESIGN.md section 4: Entra-only, no shared keys, firewall default Deny with an allowed IP
    variable, versioning, soft delete 30 days, TLS 1.2). Local state first, then init -migrate-state into "bootstrap".
-8. liraspaces-foundation/: one set of code, env/dev.tfvars, env/qa.tfvars, env/prod.tfvars; creates
-   rg-lira-<env>-cin, vnet-lira-<env>-cin and the subnets snet-lira-pe, -cae (delegated to Microsoft.App/environments),
-   -vm, -agents for each environment. Address spaces dev 10.10.0.0/16, qa 10.20.0.0/16, prod 10.30.0.0/16
+8. liraspaces-foundation/: one set of code, env/dev.tfvars, env/prod.tfvars; creates
+   rg-lira-<env>-cin, vnet-lira-<env>-cin and the subnets snet-lira-pe-<env>-cin, -cae- (delegated to
+   Microsoft.App/environments), -vm-, -agents- for each environment. Address spaces dev 10.10.0.0/16, prod 10.30.0.0/16
    (10.0.0.0/16 reserved for a hub); propose subnet CIDRs after checking Azure's minimum sizes. backend.tf leaves out
    container_name (given at init); a check block compares var.environment with the resource group name.
-   Outputs: resource group name, VNet name and id, subnet ids by name.
-Do not write liraspaces-dev, -qa, -prod or any other service module yet.
+   Outputs: resource group name, VNet name and id, subnet ids keyed by subnet role (pe, cae, vm, agents).
+9. liraspaces-dev/ (added later in the same session, at the owner's request): the files in DESIGN.md section 2, a
+   backend.tf with every value (container tfstate-dev, key liraspaces.tfstate), data.tf with only the resource group data block
+   (a backend needs no data blocks; the VNet and subnets are added with the first module that needs them), and one
+   module call: storage-account for saliraattachdevcin.
+Do not write liraspaces-prod or any other service module yet.
 
 ## Checks (run them and report the real output)
 terraform fmt -recursive -check; terraform init -backend=false and terraform validate in every module,
