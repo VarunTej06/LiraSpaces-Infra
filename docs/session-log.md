@@ -1,0 +1,32 @@
+# Session log
+
+Detailed history by date, newest last. Read only when you need it. Current state is in [STATUS.md](STATUS.md); decisions are in [DESIGN.md](../DESIGN.md). No emails, IPs, secrets or billing details here.
+
+## 1 to 4 Dec 2026: initial setup
+- Owner's rules and layout confirmed (DESIGN.md section 0 and section 2). Public repository on GitHub Free.
+- Versions pinned: Terraform 1.16.7, azurerm 5.15.0.
+- Environments are dev and prod; no QA.
+- `subscription_id` is a variable used by each provider block, kept in the tfvars.
+- Resource local names must describe the resource, never `this`.
+- `depends_on` on every module call once module provider blocks are removed; commented until then.
+- Contact tags hold names, not emails. The delete lock is off while testing creates and destroys often.
+- Network security group module added (2 Dec), with multiple ports and prefixes per rule.
+- Owner's modules, `lira-state-bootstrap`, `liraspaces-foundation` and `liraspaces-dev` drafted on `feat/initial-setup`.
+
+## 5 Dec 2026: remaining modules
+- Owner decided: starting code for every module comes from the owner; friends deploy-test and fix it. That starting code is the one exception to one module per PR.
+- Added: identity, key-vault, container-registry, postgresql-flexible (random 3.9.1), container-apps, log-analytics, app-insights, monitor-diagnostics, alerts, virtual-machine, communication-services, waf-policy, front-door, load-balancer. One commit per module. PR #1 merged.
+- Found: azurerm 5 registers no resource providers by itself; a Key Vault secret takes at most 15 tags; purging a deleted test vault needs a subscription-level permission.
+- Roles testers need beyond Contributor are listed in each module README (mainly Role Based Access Control Administrator and Key Vault Secrets Officer).
+- Lira ticket updates attempted and postponed; nothing changed there.
+
+## 5 Dec 2026: GitHub and Azure setup
+- Merge method: merge commits only (no squash, no rebase); linear history off. Head branches deleted by hand. Committed to `main`.
+- Ruleset on `main`: restrict deletions, block force pushes, require a pull request. Code owner review and status checks left off until `CODEOWNERS` and CI exist.
+- Collaborator invites sent.
+- Resource providers registered by the owner in the portal.
+- Friends are to be invited as guests (not new users). An action group takes individual email addresses; the "Email Azure Resource Manager Role" type only reaches holders of a subscription role.
+- Cost alerts: budgets cannot leave out credit usage; while the trial's spending limit is on, no real money is charged. A budget only warns.
+- Cost action group goes in its own resource group, not the state or dev group: `rg-lira-sub-cost-cin`.
+- Added `AGENTS.md` (shared AI rules, imported by `CLAUDE.md`), `docs/STATUS.md` and this log, to keep context without long chats.
+- Owner decided: they apply the bootstrap and test only a few modules; friends test and fix the rest. The owner reviews their PRs with an AI assistant, looks for departures from the design or practices, and decides whether to have the PR fixed or the design updated.

@@ -2,7 +2,7 @@
 
 Terraform for Liraspaces on Azure, in Central India (`centralindia`, short `cin`). Every Azure resource Liraspaces uses is created here and nowhere else. The repository is public.
 
-The reasoning behind every choice is in [DESIGN.md](DESIGN.md). To write a module, read [CONTRIBUTING.md](CONTRIBUTING.md). AI assistants follow [CLAUDE.md](CLAUDE.md).
+The reasoning behind every choice is in [DESIGN.md](DESIGN.md). To write a module, read [CONTRIBUTING.md](CONTRIBUTING.md). AI assistants follow [AGENTS.md](AGENTS.md). Current progress is in [docs/STATUS.md](docs/STATUS.md).
 
 **Versions (pinned exactly):** Terraform CLI 1.16.7, azurerm provider 5.15.0, random provider 3.9.1 (only where a module needs it).
 
@@ -10,8 +10,8 @@ The reasoning behind every choice is in [DESIGN.md](DESIGN.md). To write a modul
 
 ```
 LiraSpaces-Infra/
-├── README.md  CONTRIBUTING.md  CLAUDE.md  DESIGN.md  .gitignore
-├── docs/module-readme-template.md       # the sections every module README needs
+├── README.md  CONTRIBUTING.md  AGENTS.md  CLAUDE.md  DESIGN.md  .gitignore
+├── docs/                                # STATUS.md, session-log.md, module-readme-template.md
 ├── infra-modules/                       # one folder per service; no data blocks; each runs on its own
 │   └── <module>/  main.tf providers.tf variables.tf outputs.tf locals.tf README.md  env/terraform.tfvars
 ├── lira-state-bootstrap/                # run once: the state resource group, account and containers

@@ -10,7 +10,7 @@
 
 ## 0. Owner's rules (confirmed 1 Dec 2026)
 
-Every change, by anyone or any AI assistant, follows these. `CLAUDE.md` and `CONTRIBUTING.md` are built from them; the sections below give the detail and the reasons.
+Every change, by anyone or any AI assistant, follows these. `AGENTS.md` and `CONTRIBUTING.md` are built from them; the sections below give the detail and the reasons.
 
 **Tools and accounts**
 1. Terraform CLI v1.16.7 and azurerm v5.15.0, pinned exactly; `hashicorp/random` 3.9.1, pinned exactly, in a module that needs it.
@@ -57,7 +57,10 @@ Every change, by anyone or any AI assistant, follows these. `CLAUDE.md` and `CON
 | File | Owns or repeats | Updated when |
 |---|---|---|
 | `DESIGN.md` | Owns every decision: rules, structure, naming, tags, state, workflow | Any decision changes (first) |
-| `CLAUDE.md` | Repeats the rules an AI session must follow | A rule, name, structure or check changes |
+| `AGENTS.md` | Repeats the rules an AI session must follow, for any AI tool | A rule, name, structure or check changes |
+| `CLAUDE.md` | Imports `AGENTS.md` (Claude Code reads this file); holds only Claude-specific notes | A Claude-specific note changes |
+| `docs/STATUS.md` | The short current state: done, pending, next step | A step is finished or a decision is made |
+| `docs/session-log.md` | The detailed history by date; read only when needed | At the end of a working session |
 | `CONTRIBUTING.md` | Repeats what an author does, step by step | Setup, rules, testing steps or the PR checklist change |
 | `README.md` | Repeats the overview: structure, layers, naming and tags tables, module table | Structure, naming, tags or a module's status changes |
 | `PROMPT-*.md` | Task briefs; they point to DESIGN.md and repeat only task details | The task or a decision it names changes |
@@ -110,7 +113,8 @@ A GitHub repository, `LiraSpaces-Infra`, under the owner's account. Friends are 
 
 ```
 LiraSpaces-Infra/
-├── README.md  CONTRIBUTING.md  CLAUDE.md  .gitignore
+├── README.md  CONTRIBUTING.md  AGENTS.md  CLAUDE.md  .gitignore
+├── docs/                                # STATUS.md (current state), session-log.md (history), module-readme-template.md
 ├── infra-modules/                       # one folder per service; NO data blocks; each can run on its own
 │   ├── resource-group/
 │   │   ├── main.tf  providers.tf  variables.tf  outputs.tf  locals.tf  README.md
@@ -379,6 +383,8 @@ No secrets, keys or real subscription ids in the output. Plain, short sentences.
 The task list is the Liraspaces TF space in Lira (LTF tickets, each with its owner), mirrored in the team sheet. Section 1 maps each service to its module and ticket. Repository setup and policies are LTF-2 to LTF-6, LTF-22 and LTF-23.
 
 **Decided (5 Dec 2026):** the owner provides starting code for every module (`ModuleAuthor` stays the owner's name). Friends test each module by deploying it and fix what needs fixing, one module per PR. Starting code is only checked with `fmt`, `validate` and, where possible, `plan`.
+
+**Decided (5 Dec 2026), testing and review:** the owner applies `lira-state-bootstrap` (and the foundation, which friends may not create) and tests at most a few other modules. Friends test and fix all the rest. The owner reviews every friend's PR, with an AI assistant, against section 0, the module standard and this document. Each departure from the design or the agreed practices is listed, and the owner decides: the author fixes it, or the design changes (this file first, rule 26).
 
 Order: `lira-state-bootstrap`, then `liraspaces-foundation` for dev. After that friends test the modules in parallel in `rg-lira-dev-cin`. Then `liraspaces-dev` wires in each module that has passed its test, followed by prod and the Azure DevOps pipelines. Database migrations run as a pipeline step after apply: Terraform does not run SQL.
 

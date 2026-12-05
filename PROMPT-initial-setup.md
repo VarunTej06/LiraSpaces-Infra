@@ -8,7 +8,7 @@ You are working in the LiraSpaces-Infra repository: Terraform for Liraspaces on 
 It holds only DESIGN.md and this file today.
 
 ## Read first
-DESIGN.md in this repository: section 0 ("Owner's rules", which every file you write must follow, and which CLAUDE.md
+DESIGN.md in this repository: section 0 ("Owner's rules", which every file you write must follow, and which AGENTS.md
 and CONTRIBUTING.md are built from), then sections 2, 3 (including "Naming convention" and "Tags"), 4, 7 and 8. It is the design
 document for this repo and the one to keep up to date: folder structure, module standard, data blocks only in
 environment folders, naming, tags, state layout, secrets and checks. Where it conflicts with this prompt, this prompt
@@ -43,9 +43,9 @@ Region: centralindia (short cin). Confirm Container Apps and PostgreSQL Flexible
    - never commit secrets, state, plan files or emails; a password comes from random_password stored in Key Vault;
    - the PR checklist: checks pass, README filled, tfvars committed, apply and destroy proven, ticket number (LTF-n).
 4. A module README template (the sections every module README must have), referenced from CONTRIBUTING.md.
-5. CLAUDE.md capturing all of the above, so later sessions and friends' AI assistants follow the same rules.
-   CLAUDE.md says DESIGN.md is the design source of truth, and copies rule 26 (section 0) with its table: any change
-   to a rule, name, structure, version or step updates DESIGN.md first, then CLAUDE.md, CONTRIBUTING.md, README.md,
+5. AGENTS.md (imported by CLAUDE.md) capturing all of the above, so later sessions and friends' AI assistants follow the same rules.
+   AGENTS.md says DESIGN.md is the design source of truth, and copies rule 26 (section 0) with its table: any change
+   to a rule, name, structure, version or step updates DESIGN.md first, then AGENTS.md, CONTRIBUTING.md, README.md,
    the PROMPT-*.md files and the affected module READMEs in the same change, checked with git grep for the old wording,
    and the summary lists every file updated. This applies to every later session, not only this one.
 6. Modules in infra-modules/: resource-group, virtual-network (VNet plus subnets), network-security-group (added 2 Dec 2026),

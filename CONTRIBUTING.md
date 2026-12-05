@@ -1,6 +1,6 @@
 # Contributing: how to test and change a module
 
-This guide is for friends who each test one or more service modules for Liraspaces. The owner provides the starting code for every module; you deploy it, check it and fix what needs fixing. It is step by step and plain. The reasons are in [DESIGN.md](DESIGN.md); the overview is in [README.md](README.md). If you use an AI assistant, point it at [CLAUDE.md](CLAUDE.md).
+This guide is for friends who each test one or more service modules for Liraspaces. The owner provides the starting code for every module; you deploy it, check it and fix what needs fixing. It is step by step and plain. The reasons are in [DESIGN.md](DESIGN.md); the overview is in [README.md](README.md). If you use an AI assistant, make sure it reads [AGENTS.md](AGENTS.md) (many tools do so by themselves; if yours does not, tell it to) and [docs/STATUS.md](docs/STATUS.md).
 
 **The five rules that matter most:**
 1. Test only in `rg-lira-dev-cin`. Never create a resource group, VNet, subnet or DNS zone. Never touch resources you did not create.
@@ -129,4 +129,4 @@ Copy this into your PR description and tick each item:
 
 ## 9. If you change a rule
 
-Any change to a rule, name, structure, version or step is made in `DESIGN.md` first, then in `CLAUDE.md`, `CONTRIBUTING.md`, `README.md`, the `PROMPT-*.md` files and the affected module READMEs, all in the same change. Ask the owner before changing a rule.
+Any change to a rule, name, structure, version or step is made in `DESIGN.md` first, then in `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, the `PROMPT-*.md` files and the affected module READMEs, all in the same change. Ask the owner before changing a rule.
