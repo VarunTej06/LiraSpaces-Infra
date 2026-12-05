@@ -69,6 +69,8 @@ Modules sit beside these layers: they hold no state and no data blocks, and each
 | Virtual machine | `vm` | `vm-lira-agent-dev-cin` |
 | VM NIC, OS disk, public IP | `nic`, `osdisk`, `pip` | `nic-lira-vmagent-dev-cin`, `osdisk-lira-vmagent-dev-cin`, `pip-lira-vmagent-dev-cin` |
 
+Cost alerting is made by hand, outside Terraform: `rg-lira-sub-cost-cin`, `ag-lira-sub-cost-cin` and `budget-lira-sub-cost-cin` (accepted name order and tag values in [DESIGN.md](DESIGN.md) section 3).
+
 ## Tags
 
 Every resource carries these. A module rejects a call whose `var.tags` misses a caller key.
@@ -84,7 +86,7 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 | `BusinessContact` | one name, initial first: `Y Varun Tej` (never an email) | Caller |
 | `SupportContact` | two names joined with `;`: `T Sumanth; K Naveen` (never emails) | Caller |
 | `Criticality` | `high`, `medium` or `low`: `high` for bootstrap and foundation, `low` for dev | Caller |
-| `ManagedBy` | `Terraform` | Caller |
+| `ManagedBy` | `Terraform`; `Manual` on the hand-made cost alerting resources | Caller |
 | `Repository` | `LiraSpaces-Infra` | Caller |
 | `TerraformRoot` | the folder that deployed it (`liraspaces-dev`, `lira-state-bootstrap`, or the module folder while testing) | Caller |
 | `Module` | the module folder name | The module (`locals`) |
@@ -119,7 +121,7 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 
 ## Prerequisites
 
-- An Azure account with access to the Liraspaces subscription, and a GitHub account invited to this repository. Testing a module that assigns roles also needs Role Based Access Control Administrator on `rg-lira-dev-cin` (the owner grants it).
+- An Azure account with access to the Liraspaces subscription, and a GitHub account invited to this repository. The owner adds testers to the group `Team.App.LiraSpaces.DevOps` and grants it the roles needed on `rg-lira-dev-cin`, including Role Based Access Control Administrator.
 - Azure CLI and Terraform CLI **1.16.7** (see [CONTRIBUTING.md](CONTRIBUTING.md) for install steps).
 - The check tools: tflint, trivy, checkov, terraform-docs, gitleaks, pre-commit. Install the current stable release; the owner records the tested versions here:
 

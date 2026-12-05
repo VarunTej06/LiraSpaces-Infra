@@ -44,7 +44,7 @@ Any change to a rule, name, structure, version or step is made in `DESIGN.md` **
 ## Code rules
 
 1. **No data blocks in modules.** Data blocks go only in the environment folders (`data.tf`): client config, resource group, VNet, subnets.
-2. Names follow `<type>-lira-[role]-<env>-<region>` and are built in `locals`, never written literally. Hyphens only where Azure allows them (storage account `saliraattachdevcin`). No author name in a name. Subnets are `snet-lira-<pe|cae|vm|agents>-<env>-cin`. The full table is in `README.md` and `DESIGN.md` section 3.
+2. Names follow `<type>-lira-[role]-<env>-<region>` and are built in `locals`, never written literally. Hyphens only where Azure allows them (storage account `saliraattachdevcin`). No author name in a name. Subnets are `snet-lira-<pe|cae|vm|agents>-<env>-cin`. The full table is in `README.md` and `DESIGN.md` section 3. The hand-made cost alerting set, `rg-lira-sub-cost-cin`, `ag-lira-sub-cost-cin` and `budget-lira-sub-cost-cin`, is the one accepted departure in name order; its tag values (`ManagedBy` = `Manual`) are in `DESIGN.md` section 3.
 3. Tags: `merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })` with `ignore_changes = [tags["CreatedDate"]]`. Required caller keys: `Application` (`Lira Spaces`), `Environment`, `Owner`, `CostCenter`, `CostCenterEnvironment`, `ManagedBy`, `Repository`, `TerraformRoot`, `Purpose`, `BusinessContact`, `SupportContact`, `Criticality`. Cost centre and purpose are set per calling root. The module sets `Module` and `ModuleAuthor` in `locals`. Tag values are names (initial first, e.g. `Y Varun Tej`) or usernames, never emails.
 4. `validation` block (condition and error message) on every variable with rules. `precondition` or `postcondition` where they protect something.
 5. `for_each` and built-in functions instead of repeated blocks.
@@ -73,7 +73,7 @@ The owner reviews every PR with an AI assistant. Friends test and fix most modul
 ## Workflow
 
 - Branches: `feat/<module>-<what>`, `fix/<module>-<what>`, `docs/<what>`. One module per PR (except the owner's starting code for all modules), merge commits (no squash or rebase), Conventional Commit messages and PR titles, ticket `LTF-<n>`.
-- The owner provides starting code for every module; friends deploy-test and fix it. A module that assigns roles needs the tester to have Role Based Access Control Administrator on `rg-lira-dev-cin`.
+- The owner provides starting code for every module; friends deploy-test and fix it. Testers are all in the group `Team.App.LiraSpaces.DevOps`, which the owner grants Contributor, Role Based Access Control Administrator and any other role a module README lists, on `rg-lira-dev-cin` only.
 - Friends test only in `rg-lira-dev-cin` with local state, then destroy. They never create resource groups, VNets, subnets or DNS zones, and never touch resources they did not create.
 - Before every PR: `terraform fmt -recursive -check`, then `terraform init -backend=false` and `terraform validate` in every module and root. When installed: `tflint`, `trivy config .`, `checkov -d .`, `terraform-docs`, `gitleaks detect`.
 - Do not run `terraform apply`, and do not commit or push, unless the owner asks in that session. Ask before installing any tool.

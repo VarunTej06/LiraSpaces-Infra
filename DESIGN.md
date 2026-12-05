@@ -225,7 +225,7 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 | `BusinessContact` | one name, initial first: `Y Varun Tej` (never an email) | Caller |
 | `SupportContact` | two names joined with `;`: `T Sumanth; K Naveen` (never emails) | Caller |
 | `Criticality` | `high`, `medium` or `low`: `high` for bootstrap and foundation, `low` for dev | Caller |
-| `ManagedBy` | `Terraform` | Caller |
+| `ManagedBy` | `Terraform`; `Manual` only on the hand-made resources under "Cost alerting" below | Caller |
 | `Repository` | `LiraSpaces-Infra` | Caller |
 | `TerraformRoot` | the folder that deployed it: `liraspaces-dev`, `lira-state-bootstrap`, or the module folder while testing | Caller |
 | `Module` | the module folder name, e.g. `key-vault` | The module itself (`locals`) |
@@ -235,11 +235,17 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 
 Inside a module: `tags = merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })`, where `local.module_tags = { Module = "key-vault", ModuleAuthor = "<name>" }`. A Key Vault secret accepts at most 15 tags, so a module that writes a secret leaves `DataClassification` off the secret. The repository is public, so tag values hold names (initial first, e.g. `Y Varun Tej`) or usernames, never emails. Each calling root (`lira-state-bootstrap`, `liraspaces-foundation`, `liraspaces-dev`) sets the caller tags in its tfvars and passes them to every module; a module test sets generic values (`CC-Module-Test`).
 
+### Cost alerting, created by hand (6 Dec 2026)
+
+The subscription's cost alerting is made by hand in the portal, outside every Terraform root: resource group `rg-lira-sub-cost-cin` and, in it, action group `ag-lira-sub-cost-cin`. `sub` stands where the environment normally goes and comes before the role `cost`; this order is accepted for these names and the budget below only. Recipients are individual email addresses, kept only in Azure. The subscription budget `budget-lira-sub-cost-cin` (monthly, whole subscription) alerts the action group at 50%, 80% and 100% of actual cost and 80% and 100% of forecast cost; its amount is kept only in Azure. The owner is a direct recipient on the budget and not in the action group, so no alert arrives twice. A budget only warns; it stops nothing.
+
+The resource group and action group carry `Application`, `Owner`, `BusinessContact`, `SupportContact` and `Repository` as above, and: `Environment` = `shared`, `CostCenter` and `CostCenterEnvironment` = `CC-CostManagement`, `Purpose` = `Cost alerting - Subscription-Resources`, `Criticality` = `medium`, `ManagedBy` = `Manual`, `DataClassification` = `Internal`, `CreatedDate` = the day created. They have no `TerraformRoot`, `Module` or `ModuleAuthor`. A budget takes no tags.
+
 ---
 
 ## 4. Remote state
 
-**Decided (1 Dec 2026):** one subscription (the owner's). Friends are guests with Contributor on `rg-lira-dev-cin` only; a friend testing a module that assigns roles (`identity`, `key-vault`, `container-registry` and others whose README says so) also gets Role Based Access Control Administrator on that group (decided 5 Dec 2026). They test their module in that resource group with local state, then destroy. A budget alert guards the subscription.
+**Decided (1 Dec 2026):** one subscription (the owner's). Friends are guests, all in one Entra ID security group, `Team.App.LiraSpaces.DevOps` (decided 6 Dec 2026; there is no second tester group). The owner creates it and grants it, on `rg-lira-dev-cin` only, the access testing needs: Contributor, Role Based Access Control Administrator (for modules that assign roles, such as `identity`, `key-vault` and `container-registry`) and any other role a module README lists. They test their module in that resource group with local state, then destroy. A budget alert guards the subscription.
 
 **The principle:** modules have no state; root configurations do. A state file belongs to **one root configuration in one environment**.
 

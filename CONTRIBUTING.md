@@ -13,7 +13,7 @@ This guide is for friends who each test one or more service modules for Liraspac
 
 ## 1. One-time setup
 
-1. Accept the **GitHub** invitation (to this repository) and the **Azure** invitation (to the Liraspaces subscription; you get Contributor on `rg-lira-dev-cin` only; if your module assigns roles, as its README says, also Role Based Access Control Administrator on that group).
+1. Accept the **GitHub** invitation (to this repository) and the **Azure** invitation (to the Liraspaces subscription; the owner adds you to the group `Team.App.LiraSpaces.DevOps`, which gets Contributor, Role Based Access Control Administrator and any other role a module README lists, on `rg-lira-dev-cin` only).
 2. Install the tools. On Windows (PowerShell):
    ```
    winget install Microsoft.AzureCLI
