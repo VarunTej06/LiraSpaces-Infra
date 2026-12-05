@@ -1,0 +1,28 @@
+# Terraform working directory (provider plugins, module cache)
+.terraform/
+
+# State files: they can hold secrets, never commit them
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+
+# Plan files hold secrets in plain text
+*.tfplan
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Override files (local-only tweaks)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Local secrets and CLI config
+.env
+.terraformrc
+terraform.rc
+
+# NOT ignored on purpose: *.tfvars (committed, names and ids only, no secrets)
+# and .terraform.lock.hcl (committed so everyone gets the same provider build)
