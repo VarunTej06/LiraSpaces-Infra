@@ -13,10 +13,10 @@
 Every change, by anyone or any AI assistant, follows these. `CLAUDE.md` and `CONTRIBUTING.md` are built from them; the sections below give the detail and the reasons.
 
 **Tools and accounts**
-1. Terraform CLI v1.16.7 and azurerm v5.15.0, pinned exactly.
+1. Terraform CLI v1.16.7 and azurerm v5.15.0, pinned exactly; `hashicorp/random` 3.9.1, pinned exactly, in a module that needs it.
 2. Azure CLI and Terraform CLI installed.
 3. One Azure account, the owner's, made with a personal email. Friends are invited into it.
-4. Region: Central India (`cin`).
+4. Region: Central India (`cin`). Front Door, its WAF policy and Communication Services are global Azure services with no region (Communication Services keeps its data in India); their names still end in `cin`.
 
 **Structure**
 5. `infra-modules/` holds one folder per service with `main.tf`, `providers.tf`, `variables.tf`, `outputs.tf`, `locals.tf`, `README.md` and `env/terraform.tfvars`.
@@ -45,7 +45,7 @@ Every change, by anyone or any AI assistant, follows these. `CLAUDE.md` and `CON
 
 **Workflow**
 22. `terraform fmt` and `terraform validate` pass before every PR.
-23. One module per PR, reviewed before merge. Code in GitHub; pipelines in Azure DevOps.
+23. One module per PR, reviewed before merge. The one exception is the owner's starting code for all modules, which goes in one PR (decided 5 Dec 2026). Code in GitHub; pipelines in Azure DevOps.
 24. Friends test only in `rg-lira-dev-cin` and never create resource groups, VNets or subnets.
 
 **Later**
@@ -89,8 +89,10 @@ Each service is one module in `infra-modules/` and one ticket in the Liraspaces 
 | 13 | Application Insights | Traces, requests and metrics from the API | `app-insights` | LTF-19 |
 | 14 | Diagnostic settings | Resource logs and metrics sent to Log Analytics | `monitor-diagnostics` | LTF-20 |
 | 15 | Alerts and action group | Paging on `/ready` failures, 5xx and error rates | `alerts` | LTF-21 |
-| 16 | Communication Services (Email) | Confirm-your-email and password-reset mail | later | none yet |
-| 17 | Front Door with WAF | TLS, WAF rules and one entry point for the site | later | none yet |
+| 16 | Communication Services (Email) | Confirm-your-email and password-reset mail | `communication-services` | to be assigned |
+| 17 | Front Door | TLS and one entry point for the site | `front-door` | to be assigned |
+| 18 | Web application firewall (WAF) policy | The rules Front Door applies to requests | `waf-policy` | to be assigned |
+| 19 | Azure Load Balancer | Spreads TCP/UDP traffic over virtual machines. The Liraspaces apps run on Container Apps and do not need it; the module is there for VM workloads (added 5 Dec 2026) | `load-balancer` | to be assigned |
 
 Outside Azure, and not managed by Terraform: DNS for the site domain, the Google OAuth client, and GitHub.
 
@@ -116,7 +118,8 @@ LiraSpaces-Infra/
 │   ├── virtual-network/                 # VNet + subnets (+ NSG association)
 │   ├── network-security-group/          # NSGs and their rules, one NSG per subnet key
 │   ├── storage-account/  private-dns-zone/  private-endpoint/  virtual-machine/
-│   └── key-vault/  container-registry/  postgresql-flexible/  container-apps/  ...   (each author's module)
+│   └── identity/  key-vault/  container-registry/  postgresql-flexible/  container-apps/  log-analytics/
+│       app-insights/  monitor-diagnostics/  alerts/  communication-services/  front-door/  waf-policy/  load-balancer/
 ├── lira-state-bootstrap/                # run once: rg-lira-tfstate-shared-cin, the state account, containers tfstate-bootstrap/-dev/-prod
 │   ├── main.tf  providers.tf  variables.tf  outputs.tf  locals.tf  README.md
 │   └── env/terraform.tfvars
@@ -164,7 +167,7 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 - `type` first: the abbreviation below. `lira` always. `role` only when there are several of one type (`web`/`api`, subnet purposes). `env` is `dev`, `prod`, or `shared` for the state resources. `region` is last: `cin` (Central India, `centralindia`); the region is confirmed in the portal before the first apply.
 - Hyphens wherever Azure allows them; where it does not (storage account, container registry) the same parts are joined with nothing between.
 - No author name in names (it goes in a tag). If a name that must be unique across Azure is taken, add `01` before the region.
-- Key Vault keeps a deleted vault's name reserved during soft delete, so a test vault is purged after `destroy` (the provider does this when purge protection is off, which it is outside prod).
+- Key Vault keeps a deleted vault's name reserved during soft delete, so a test vault is purged after `destroy` (the provider does this when purge protection is off, which it is outside prod). Purging needs a subscription-level permission, so a guest with Contributor on the resource group only may be refused; the owner then runs `az keyvault purge --name <name>`.
 
 | Resource | Type | Dev example |
 |---|---|---|
@@ -172,7 +175,6 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 | Virtual network | `vnet` | `vnet-lira-dev-cin` |
 | Subnet | `snet` | `snet-lira-pe-dev-cin`, `snet-lira-cae-dev-cin`, `snet-lira-vm-dev-cin`, `snet-lira-agents-dev-cin` |
 | Network security group | `nsg` | `nsg-lira-pe-dev-cin`, `nsg-lira-cae-dev-cin`, `nsg-lira-vm-dev-cin`, `nsg-lira-agents-dev-cin` |
-| Network security group | `nsg` | `nsg-lira-vm-dev-cin` |
 | Storage account | `sa` | `saliraattachdevcin`; state: `saliratfstatesharedcin` |
 | Blob container | (plain) | `attachments`; state: `tfstate-bootstrap`, `tfstate-dev`, `tfstate-prod` (Azure container names need 3 or more characters, hence the `tfstate-` prefix) |
 | Container registry | `acr` | `acrliradevcin` |
@@ -192,6 +194,14 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 | Private endpoint connection | `psc` | `psc-lira-kv-dev-cin` |
 | Private endpoint DNS zone group | `pdzg` | `pdzg-lira-kv-dev-cin` |
 | Management lock | `lock` | `lock-lira-tfstate-shared-cin` |
+| Load balancer | `lb` | `lb-lira-web-dev-cin`; its public IP `pip-lira-lbweb-dev-cin` |
+| Front Door profile, endpoint | `afd`, `fde` | `afd-lira-dev-cin`, `fde-lira-dev-cin` |
+| Front Door WAF policy | `waf` | `wafliradevcin` (Azure allows letters and digits only) |
+| Communication Services, Email service | `acs`, `email` | `acs-lira-dev-cin`, `email-lira-dev-cin` |
+| Front Door origin group, origin, route, security policy | `og`, `origin`, `route`, `secp` | `og-lira-dev-cin`, `origin-lira-web-dev-cin`, `route-lira-dev-cin`, `secp-lira-dev-cin` |
+| Load balancer frontend, backend pool | `fe`, `bep` | `fe-lira-lbweb-dev-cin`, `bep-lira-lbweb-dev-cin` |
+| VM NIC IP configuration | `ipconfig` | `ipconfig-lira-vmagent-dev-cin` |
+| Container Apps managed resource group (Azure fills it) | `rg` | `rg-lira-caeinfra-dev-cin` |
 | Private DNS zone | (fixed by Azure) | `privatelink.vaultcore.azure.net` |
 | Virtual machine | `vm` | `vm-lira-agent-dev-cin` |
 | VM NIC, OS disk, public IP | `nic`, `osdisk`, `pip` | `nic-lira-vmagent-dev-cin`, `osdisk-lira-vmagent-dev-cin`, `pip-lira-vmagent-dev-cin` |
@@ -219,13 +229,13 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 | `CreatedDate` | `YYYY-MM-DD`, from `timestamp()`, then ignored on later changes | The module itself |
 | `DataClassification` (optional) | `Confidential` on Storage, Key Vault, PostgreSQL; `Internal` elsewhere | Caller, where it applies |
 
-Inside a module: `tags = merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })`, where `local.module_tags = { Module = "key-vault", ModuleAuthor = "<name>" }`. The repository is public, so tag values hold names (initial first, e.g. `Y Varun Tej`) or usernames, never emails. Each calling root (`lira-state-bootstrap`, `liraspaces-foundation`, `liraspaces-dev`) sets the caller tags in its tfvars and passes them to every module; a module test sets generic values (`CC-Module-Test`).
+Inside a module: `tags = merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })`, where `local.module_tags = { Module = "key-vault", ModuleAuthor = "<name>" }`. A Key Vault secret accepts at most 15 tags, so a module that writes a secret leaves `DataClassification` off the secret. The repository is public, so tag values hold names (initial first, e.g. `Y Varun Tej`) or usernames, never emails. Each calling root (`lira-state-bootstrap`, `liraspaces-foundation`, `liraspaces-dev`) sets the caller tags in its tfvars and passes them to every module; a module test sets generic values (`CC-Module-Test`).
 
 ---
 
 ## 4. Remote state
 
-**Decided (1 Dec 2026):** one subscription (the owner's). Friends are guests with Contributor on `rg-lira-dev-cin` only. They test their module in that resource group with local state, then destroy. A budget alert guards the subscription.
+**Decided (1 Dec 2026):** one subscription (the owner's). Friends are guests with Contributor on `rg-lira-dev-cin` only; a friend testing a module that assigns roles (`identity`, `key-vault`, `container-registry` and others whose README says so) also gets Role Based Access Control Administrator on that group (decided 5 Dec 2026). They test their module in that resource group with local state, then destroy. A budget alert guards the subscription.
 
 **The principle:** modules have no state; root configurations do. A state file belongs to **one root configuration in one environment**.
 
@@ -263,7 +273,7 @@ saliratfstatesharedcin  (rg-lira-tfstate-shared-cin)
 
 ## 5. Workflow, in four phases
 
-1. **Local module work.** The author creates a branch, writes the module, and runs `terraform init` (local state) inside the module folder. They run the checks (section 8), then `plan` and `apply` with `env/terraform.tfvars` in `rg-lira-dev-cin`, check the result, then `destroy`.
+1. **Local module work.** The tester creates a branch, takes the module, changes what needs changing, and runs `terraform init` (local state) inside the module folder. They run the checks (section 8), then `plan` and `apply` with `env/terraform.tfvars` in `rg-lira-dev-cin`, check the result, then `destroy`.
 2. **Pull request.** The author raises the PR with the module, its README and its tfvars; the checks run on it.
 3. **Before merging to `main`.** The owner (or a reviewer) checks out the PR and runs the **Liraspaces root** against the integration environment's remote backend, with all merged modules plus this one. The PR merges only when that plan is clean and the apply succeeds.
 4. **Azure DevOps pipelines** (after the modules are stable). Details below.
@@ -289,7 +299,7 @@ Prefer secrets that never pass through the pipeline at all. If Terraform creates
 
 ## 6. Branches, reviews and branch rules
 
-**Branches:** `main` is always deployable. Short-lived branches: `feat/<service>-<what>`, `fix/<service>-<what>`, `docs/<what>`. **One module per PR.** Squash merge only, so each PR is one commit on `main` with a message in Conventional Commits form (`feat(key-vault): RBAC access and private endpoint`).
+**Branches:** `main` is always deployable. Short-lived branches: `feat/<service>-<what>`, `fix/<service>-<what>`, `docs/<what>`. **One module per PR** (except the owner's starting code, rule 23). Squash merge only, so each PR is one commit on `main` with a message in Conventional Commits form (`feat(key-vault): RBAC access and private endpoint`).
 
 **Ruleset on `main`** (Settings, Rules, Rulesets, target the default branch):
 
@@ -368,7 +378,9 @@ No secrets, keys or real subscription ids in the output. Plain, short sentences.
 
 The task list is the Liraspaces TF space in Lira (LTF tickets, each with its owner), mirrored in the team sheet. Section 1 maps each service to its module and ticket. Repository setup and policies are LTF-2 to LTF-6, LTF-22 and LTF-23.
 
-Order: the owner's modules (resource group, VNet, storage account, private DNS zone, private endpoint), then `lira-state-bootstrap`, then `liraspaces-foundation` for dev. After that the other modules are written in parallel, each tested in `rg-lira-dev-cin`. Then `liraspaces-dev` wires them together, followed by prod and the Azure DevOps pipelines. Database migrations run as a pipeline step after apply: Terraform does not run SQL.
+**Decided (5 Dec 2026):** the owner provides starting code for every module (`ModuleAuthor` stays the owner's name). Friends test each module by deploying it and fix what needs fixing, one module per PR. Starting code is only checked with `fmt`, `validate` and, where possible, `plan`.
+
+Order: `lira-state-bootstrap`, then `liraspaces-foundation` for dev. After that friends test the modules in parallel in `rg-lira-dev-cin`. Then `liraspaces-dev` wires in each module that has passed its test, followed by prod and the Azure DevOps pipelines. Database migrations run as a pipeline step after apply: Terraform does not run SQL.
 
 ---
 

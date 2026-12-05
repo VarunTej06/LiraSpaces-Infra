@@ -1,19 +1,19 @@
-# Contributing: how to write a module
+# Contributing: how to test and change a module
 
-This guide is for friends who each write one or more service modules for Liraspaces. It is step by step and plain. The reasons are in [DESIGN.md](DESIGN.md); the overview is in [README.md](README.md). If you use an AI assistant, point it at [CLAUDE.md](CLAUDE.md).
+This guide is for friends who each test one or more service modules for Liraspaces. The owner provides the starting code for every module; you deploy it, check it and fix what needs fixing. It is step by step and plain. The reasons are in [DESIGN.md](DESIGN.md); the overview is in [README.md](README.md). If you use an AI assistant, point it at [CLAUDE.md](CLAUDE.md).
 
 **The five rules that matter most:**
 1. Test only in `rg-lira-dev-cin`. Never create a resource group, VNet, subnet or DNS zone. Never touch resources you did not create.
 2. Never commit a secret, a state file, a plan file or an email address. The repository is public.
 3. A module never has a `data` block. Names and ids come in as variables.
 4. Names and tags follow the convention below.
-5. One module per pull request.
+5. One module per pull request for your changes.
 
 ---
 
 ## 1. One-time setup
 
-1. Accept the **GitHub** invitation (to this repository) and the **Azure** invitation (to the Liraspaces subscription; you get Contributor on `rg-lira-dev-cin` only).
+1. Accept the **GitHub** invitation (to this repository) and the **Azure** invitation (to the Liraspaces subscription; you get Contributor on `rg-lira-dev-cin` only; if your module assigns roles, as its README says, also Role Based Access Control Administrator on that group).
 2. Install the tools. On Windows (PowerShell):
    ```
    winget install Microsoft.AzureCLI
@@ -41,14 +41,14 @@ This guide is for friends who each write one or more service modules for Liraspa
 - One module per pull request. PRs are **squash merged**, so the PR title becomes the commit on `main`. Write it as a Conventional Commit: `feat(key-vault): RBAC access and private endpoint`.
 - Never push to `main`. Open a PR; the owner reviews it.
 
-## 3. Create the module folder
+## 3. The module folder
 
-Make `infra-modules/<module>/` with **exactly** these files (copy the shape from `infra-modules/storage-account/`):
+Each `infra-modules/<module>/` already has **exactly** these files (a new module copies the shape from `infra-modules/storage-account/`):
 
 | File | Holds |
 |---|---|
 | `main.tf` | The resources, each with a comment |
-| `providers.tf` | The `terraform` block pinning 1.16.7 and azurerm 5.15.0 exactly, and `provider "azurerm" { features {} }` |
+| `providers.tf` | The `terraform` block pinning 1.16.7 and azurerm 5.15.0 exactly (and random 3.9.1 if used), and `provider "azurerm" { subscription_id = var.subscription_id, features {} }` |
 | `variables.tf` | Inputs with `description`, `type` and `validation` |
 | `outputs.tf` | Ids and names only |
 | `locals.tf` | Names, `module_tags` (with `Module` and `ModuleAuthor`) and the merged tags |
@@ -61,7 +61,7 @@ Module names and ticket numbers are in DESIGN.md section 1 and in the module tab
 
 - **No `data` blocks in a module.** Resource group name, subnet ids, DNS zone ids and the like are variables.
 - **Names** come from the naming convention (README.md). Build them in `locals` from the type, `lira`, the role, the environment and `cin`. Never write a literal name. No author name in a name.
-- **Tags:** `tags = merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })`, with `lifecycle { ignore_changes = [tags["CreatedDate"]] }`. `module_tags` holds `Module` (your folder name) and `ModuleAuthor` (your first name or GitHub username, **never an email**). Copy the `tags` variable and its two `validation` blocks from an existing module.
+- **Tags:** `tags = merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })`, with `lifecycle { ignore_changes = [tags["CreatedDate"]] }`. `module_tags` holds `Module` (the folder name) and `ModuleAuthor` (the author's name; it stays as it is when you fix the owner's starting code; **never an email**). Copy the `tags` variable and its two `validation` blocks from an existing module.
 - **Validation:** every variable with rules has a `validation` block with a condition and a clear `error_message` (names, SKUs, CIDRs, allowed values).
 - **Pre and post conditions** in `lifecycle` where they protect something (for example, a subnet inside the VNet range, or a private endpoint with at least one DNS zone).
 - **`for_each` and built-in functions** (`merge`, `lookup`, `try`, `coalesce`, `cidrsubnet`, `toset`) instead of repeating blocks. Do not use `count` for lists.

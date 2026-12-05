@@ -4,7 +4,7 @@ Terraform for Liraspaces on Azure, in Central India (`centralindia`, short `cin`
 
 The reasoning behind every choice is in [DESIGN.md](DESIGN.md). To write a module, read [CONTRIBUTING.md](CONTRIBUTING.md). AI assistants follow [CLAUDE.md](CLAUDE.md).
 
-**Versions (pinned exactly):** Terraform CLI 1.16.7, azurerm provider 5.15.0.
+**Versions (pinned exactly):** Terraform CLI 1.16.7, azurerm provider 5.15.0, random provider 3.9.1 (only where a module needs it).
 
 ## Folder structure
 
@@ -38,7 +38,6 @@ Modules sit beside these layers: they hold no state and no data blocks, and each
 | Virtual network | `vnet` | `vnet-lira-dev-cin` |
 | Subnet | `snet` | `snet-lira-pe-dev-cin`, `snet-lira-cae-dev-cin`, `snet-lira-vm-dev-cin`, `snet-lira-agents-dev-cin` |
 | Network security group | `nsg` | `nsg-lira-pe-dev-cin`, `nsg-lira-cae-dev-cin`, `nsg-lira-vm-dev-cin`, `nsg-lira-agents-dev-cin` |
-| Network security group | `nsg` | `nsg-lira-vm-dev-cin` |
 | Storage account | `sa` | `saliraattachdevcin`; state: `saliratfstatesharedcin` |
 | Blob container | (plain) | `attachments`; state: `tfstate-bootstrap`, `tfstate-dev`, `tfstate-prod` |
 | Container registry | `acr` | `acrliradevcin` |
@@ -58,6 +57,14 @@ Modules sit beside these layers: they hold no state and no data blocks, and each
 | Private endpoint DNS zone group | `pdzg` | `pdzg-lira-kv-dev-cin` |
 | DNS zone VNet link | `vnetlink` | `vnetlink-lira-vault-dev-cin` |
 | Management lock | `lock` | `lock-lira-tfstate-shared-cin` |
+| Load balancer | `lb` | `lb-lira-web-dev-cin`; its public IP `pip-lira-lbweb-dev-cin` |
+| Front Door profile, endpoint | `afd`, `fde` | `afd-lira-dev-cin`, `fde-lira-dev-cin` |
+| Front Door WAF policy | `waf` | `wafliradevcin` (Azure allows letters and digits only) |
+| Communication Services, Email service | `acs`, `email` | `acs-lira-dev-cin`, `email-lira-dev-cin` |
+| Front Door origin group, origin, route, security policy | `og`, `origin`, `route`, `secp` | `og-lira-dev-cin`, `origin-lira-web-dev-cin`, `route-lira-dev-cin`, `secp-lira-dev-cin` |
+| Load balancer frontend, backend pool | `fe`, `bep` | `fe-lira-lbweb-dev-cin`, `bep-lira-lbweb-dev-cin` |
+| VM NIC IP configuration | `ipconfig` | `ipconfig-lira-vmagent-dev-cin` |
+| Container Apps managed resource group (Azure fills it) | `rg` | `rg-lira-caeinfra-dev-cin` |
 | Private DNS zone | (fixed by Azure) | `privatelink.vaultcore.azure.net` |
 | Virtual machine | `vm` | `vm-lira-agent-dev-cin` |
 | VM NIC, OS disk, public IP | `nic`, `osdisk`, `pip` | `nic-lira-vmagent-dev-cin`, `osdisk-lira-vmagent-dev-cin`, `pip-lira-vmagent-dev-cin` |
@@ -95,20 +102,24 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 | `storage-account` | Secure blob storage and containers | Varun Tej | LTF-10 | Drafted, validated, not applied |
 | `private-dns-zone` | `privatelink.*` zones linked to VNets | Varun Tej | LTF-24 | Drafted, validated, not applied |
 | `private-endpoint` | Private endpoint with DNS zone group | Varun Tej | LTF-25 | Drafted, validated, not applied |
-| `key-vault` | Secrets | to be assigned | LTF-11 | Not started |
-| `container-registry` | Web and API images | to be assigned | LTF-12 | Not started |
-| `identity` | Managed identities and roles | to be assigned | LTF-13 | Not started |
-| `virtual-machine` | Self-hosted deployment agent | to be assigned | LTF-14 | Not started |
-| `postgresql-flexible` | PostgreSQL 16 | to be assigned | LTF-15 | Not started |
-| `container-apps` | Environment and apps | to be assigned | LTF-16 | Not started |
-| `log-analytics` | Log workspace | to be assigned | LTF-18 | Not started |
-| `app-insights` | Application Insights | to be assigned | LTF-19 | Not started |
-| `monitor-diagnostics` | Diagnostic settings | to be assigned | LTF-20 | Not started |
-| `alerts` | Alerts and action group | to be assigned | LTF-21 | Not started |
+| `key-vault` | Secrets | Varun Tej | LTF-11 | Drafted, validated, not applied |
+| `container-registry` | Web and API images | Varun Tej | LTF-12 | Drafted, validated, not applied |
+| `identity` | Managed identities and roles | Varun Tej | LTF-13 | Drafted, validated, not applied |
+| `virtual-machine` | Self-hosted deployment agent | Varun Tej | LTF-14 | Drafted, validated, not applied |
+| `postgresql-flexible` | PostgreSQL 16 | Varun Tej | LTF-15 | Drafted, validated, not applied |
+| `container-apps` | Environment and apps | Varun Tej | LTF-16 | Drafted, validated, not applied |
+| `log-analytics` | Log workspace | Varun Tej | LTF-18 | Drafted, validated, not applied |
+| `app-insights` | Application Insights | Varun Tej | LTF-19 | Drafted, validated, not applied |
+| `monitor-diagnostics` | Diagnostic settings | Varun Tej | LTF-20 | Drafted, validated, not applied |
+| `alerts` | Alerts and action group | Varun Tej | LTF-21 | Drafted, validated, not applied |
+| `communication-services` | Email for account confirmation and password reset | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `front-door` | One entry point for the site | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `waf-policy` | Web application firewall rules for Front Door | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `load-balancer` | TCP/UDP load balancing for VMs | Varun Tej | to be assigned | Drafted, validated, not applied |
 
 ## Prerequisites
 
-- An Azure account with access to the Liraspaces subscription, and a GitHub account invited to this repository.
+- An Azure account with access to the Liraspaces subscription, and a GitHub account invited to this repository. Testing a module that assigns roles also needs Role Based Access Control Administrator on `rg-lira-dev-cin` (the owner grants it).
 - Azure CLI and Terraform CLI **1.16.7** (see [CONTRIBUTING.md](CONTRIBUTING.md) for install steps).
 - The check tools: tflint, trivy, checkov, terraform-docs, gitleaks, pre-commit. Install the current stable release; the owner records the tested versions here:
 
@@ -119,7 +130,7 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 | tflint, trivy, checkov, terraform-docs, gitleaks, pre-commit | not recorded yet |
 
 - The subscription id is the variable `subscription_id`, set in every `env/*.tfvars` (an identifier, not a secret).
-- A new subscription may need resource providers registered before a module can create its resource type (for example `Microsoft.App`, `Microsoft.DBforPostgreSQL`, `Microsoft.ContainerRegistry`, `Microsoft.KeyVault`). Terraform registers a core set itself; if an `apply` says a provider is not registered, run `az provider register --namespace <name>`.
+- azurerm 5 registers **no** Azure resource providers by itself. A new subscription needs each one registered once by the owner (`az provider register --namespace <name>`) before the first `apply` of that resource type: for example `Microsoft.Storage`, `Microsoft.Network`, `Microsoft.KeyVault`, `Microsoft.ContainerRegistry`, `Microsoft.DBforPostgreSQL`, `Microsoft.App` (Container Apps may also need `Microsoft.ContainerService`), `Microsoft.OperationalInsights`, `Microsoft.Insights`, `Microsoft.ManagedIdentity`, `Microsoft.Compute`, `Microsoft.Communication`, `Microsoft.Cdn`.
 
 ## Run a module on its own
 

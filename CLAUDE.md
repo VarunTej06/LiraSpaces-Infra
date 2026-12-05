@@ -17,10 +17,10 @@ Any change to a rule, name, structure, version or step is made in `DESIGN.md` **
 
 ## Tools and accounts
 
-- Terraform CLI **1.16.7** and azurerm **5.15.0**, pinned exactly in every `providers.tf`.
+- Terraform CLI **1.16.7** and azurerm **5.15.0**, pinned exactly in every `providers.tf`; `hashicorp/random` **3.9.1**, pinned exactly, where a module needs it.
 - Read the azurerm 5.15.0 documentation (or `terraform providers schema -json`) for every resource you use. v5 renamed and removed arguments: never write them from memory.
 - The subscription id is the variable `subscription_id` (provider block), with its value in every `env/*.tfvars`. It is an identifier, not a secret.
-- Region: Central India only (`location = "centralindia"`, short `cin`).
+- Region: Central India only (`location = "centralindia"`, short `cin`). Front Door, WAF policy and Communication Services are global (data in India); their names still end in `cin`.
 
 ## Structure
 
@@ -51,7 +51,8 @@ Any change to a rule, name, structure, version or step is made in `DESIGN.md` **
 
 ## Workflow
 
-- Branches: `feat/<module>-<what>`, `fix/<module>-<what>`, `docs/<what>`. One module per PR, squash merge, Conventional Commit titles, ticket `LTF-<n>`.
+- Branches: `feat/<module>-<what>`, `fix/<module>-<what>`, `docs/<what>`. One module per PR (except the owner's starting code for all modules), squash merge, Conventional Commit titles, ticket `LTF-<n>`.
+- The owner provides starting code for every module; friends deploy-test and fix it. A module that assigns roles needs the tester to have Role Based Access Control Administrator on `rg-lira-dev-cin`.
 - Friends test only in `rg-lira-dev-cin` with local state, then destroy. They never create resource groups, VNets, subnets or DNS zones, and never touch resources they did not create.
 - Before every PR: `terraform fmt -recursive -check`, then `terraform init -backend=false` and `terraform validate` in every module and root. When installed: `tflint`, `trivy config .`, `checkov -d .`, `terraform-docs`, `gitleaks detect`.
 - Do not run `terraform apply`, and do not commit or push, unless the owner asks in that session. Ask before installing any tool.
