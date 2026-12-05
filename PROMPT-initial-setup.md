@@ -30,7 +30,7 @@ Region: centralindia (short cin). Confirm Container Apps and PostgreSQL Flexible
 3. CONTRIBUTING.md: the guide for friends who each write one or more service modules. Step by step and plain:
    - one-time setup: accept the GitHub and Azure invitations; install Azure CLI and Terraform v1.16.7 (and the check
      tools you propose); clone; az login; the subscription id is the variable subscription_id in the tfvars;
-   - branch naming (feat/<module>-<what>), one module per PR (except the owner's starting code for all modules), squash merge, Conventional Commit titles;
+   - branch naming (feat/<module>-<what>), one module per PR (except the owner's starting code for all modules), merge commits (no squash or rebase), Conventional Commit messages and PR titles;
    - create the module folder with exactly these files: main.tf, providers.tf, variables.tf, outputs.tf, locals.tf,
      README.md, env/terraform.tfvars (copy the shape from an existing module);
    - the rules: no data blocks in a module; names from the naming convention; required tags with Module and

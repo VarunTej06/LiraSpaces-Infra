@@ -38,7 +38,7 @@ This guide is for friends who each test one or more service modules for Liraspac
 ## 2. Branch, commit, pull request
 
 - Branch from `main`: `feat/<module>-<what>`, for example `feat/key-vault-rbac`. Fixes use `fix/<module>-<what>`, docs use `docs/<what>`.
-- One module per pull request. PRs are **squash merged**, so the PR title becomes the commit on `main`. Write it as a Conventional Commit: `feat(key-vault): RBAC access and private endpoint`.
+- One module per pull request. PRs are merged with a **merge commit** (no squash or rebase), so every commit you push stays on `main`. Write each commit message, and the PR title, as a Conventional Commit: `feat(key-vault): RBAC access and private endpoint`. Tidy up messages like "try again" before pushing.
 - Never push to `main`. Open a PR; the owner reviews it.
 
 ## 3. The module folder

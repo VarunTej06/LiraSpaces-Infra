@@ -51,7 +51,7 @@ Any change to a rule, name, structure, version or step is made in `DESIGN.md` **
 
 ## Workflow
 
-- Branches: `feat/<module>-<what>`, `fix/<module>-<what>`, `docs/<what>`. One module per PR (except the owner's starting code for all modules), squash merge, Conventional Commit titles, ticket `LTF-<n>`.
+- Branches: `feat/<module>-<what>`, `fix/<module>-<what>`, `docs/<what>`. One module per PR (except the owner's starting code for all modules), merge commits (no squash or rebase), Conventional Commit messages and PR titles, ticket `LTF-<n>`.
 - The owner provides starting code for every module; friends deploy-test and fix it. A module that assigns roles needs the tester to have Role Based Access Control Administrator on `rg-lira-dev-cin`.
 - Friends test only in `rg-lira-dev-cin` with local state, then destroy. They never create resource groups, VNets, subnets or DNS zones, and never touch resources they did not create.
 - Before every PR: `terraform fmt -recursive -check`, then `terraform init -backend=false` and `terraform validate` in every module and root. When installed: `tflint`, `trivy config .`, `checkov -d .`, `terraform-docs`, `gitleaks detect`.

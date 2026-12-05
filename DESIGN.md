@@ -299,7 +299,7 @@ Prefer secrets that never pass through the pipeline at all. If Terraform creates
 
 ## 6. Branches, reviews and branch rules
 
-**Branches:** `main` is always deployable. Short-lived branches: `feat/<service>-<what>`, `fix/<service>-<what>`, `docs/<what>`. **One module per PR** (except the owner's starting code, rule 23). Squash merge only, so each PR is one commit on `main` with a message in Conventional Commits form (`feat(key-vault): RBAC access and private endpoint`).
+**Branches:** `main` is always deployable. Short-lived branches: `feat/<service>-<what>`, `fix/<service>-<what>`, `docs/<what>`. **One module per PR** (except the owner's starting code, rule 23). Merge commits only (decided 5 Dec 2026): every commit of a PR stays on `main`, so each commit message, and the PR title, is in Conventional Commits form (`feat(key-vault): RBAC access and private endpoint`).
 
 **Ruleset on `main`** (Settings, Rules, Rulesets, target the default branch):
 
@@ -307,8 +307,8 @@ Prefer secrets that never pass through the pipeline at all. If Terraform creates
 |---|---|
 | Restrict deletions | On |
 | Block force pushes | On |
-| Require linear history | On (squash only, set under Settings, General) |
-| Require a pull request before merging | On: 1 approval; dismiss stale approvals on new commits; require approval of the most recent push; require review from Code Owners; require conversation resolution |
+| Require linear history | Off, because it blocks merge commits (only "Allow merge commits" is ticked under Settings, General) |
+| Require a pull request before merging | On: allowed merge method Merge only; 1 approval; dismiss stale approvals on new commits; require approval of the most recent push; require review from Code Owners; require conversation resolution |
 | Require status checks to pass | `fmt`, `validate`, `tflint`, `trivy`, `checkov`, `terraform-docs`, `terraform test`; require branches to be up to date |
 | Require signed commits | Recommended (SSH signing is the easiest) |
 | Bypass list | Owner only, for emergencies. Every bypass is visible in the ruleset insights |
@@ -317,7 +317,7 @@ Prefer secrets that never pass through the pipeline at all. If Terraform creates
 
 **When the owner authors a PR:** GitHub does not let you approve your own PR. One friend must review it, or the owner uses the bypass. Bypass should be rare.
 
-Also switch on: Dependabot alerts and version updates for the `terraform` ecosystem, secret scanning with push protection, and auto-delete of head branches.
+Also switch on: Dependabot alerts and version updates for the `terraform` ecosystem, secret scanning with push protection. Head branches are **not** deleted automatically; they are deleted by hand after merge (decided 5 Dec 2026).
 
 ---
 
