@@ -66,6 +66,8 @@ The owner reviews every PR with an AI assistant. Friends test and fix most modul
 
 ## Public repository
 
+- Team Word documents (guides, reports) live in the shared LiraSpaces Google Drive folder, never in this repository. Do not add `.docx` files here and do not write the Drive link or any email here (DESIGN.md section 9).
+
 - `*.tfvars` are committed (names and ids only, no secrets). `.terraform.lock.hcl` is committed.
 - Never commit state, plan files, `.env`, a password, a key, a connection string, an email address or the owner's IP address (it is passed as `TF_VAR_allowed_ip_addresses`).
 - Run `terraform providers lock -platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64` after changing providers.
@@ -73,8 +75,8 @@ The owner reviews every PR with an AI assistant. Friends test and fix most modul
 ## Workflow
 
 - Branches: `feat/<module>-<what>`, `fix/<module>-<what>`, `docs/<what>`. One module per PR (except the owner's starting code for all modules), merge commits (no squash or rebase), Conventional Commit messages and PR titles, ticket `LTF-<n>`.
-- The owner provides starting code for every module; friends deploy-test and fix it. Testers are all in the group `Team.App.LiraSpaces.DevOps`, which the owner grants Contributor, Role Based Access Control Administrator and any other role a module README lists, on `rg-lira-dev-cin` only.
-- Friends test only in `rg-lira-dev-cin` with local state, then destroy. They never create resource groups, VNets, subnets or DNS zones, and never touch resources they did not create.
+- The owner provides starting code for every module; friends deploy-test and fix it. Testers are all in the group `Team.App.LiraSpaces.DevOps`, which the owner grants Contributor, Role Based Access Control Administrator and any other role a module README lists, on the subscription (decided 6 Dec 2026).
+- Friends test only in `rg-lira-dev-cin` with local state, then destroy. They never create resource groups, VNets, subnets or DNS zones, and never touch resources they did not create, the state group, the cost group or the budget. Their Azure access is subscription-wide, so this is an agreement, not something Azure enforces.
 - Before every PR: `terraform fmt -recursive -check`, then `terraform init -backend=false` and `terraform validate` in every module and root. When installed: `tflint`, `trivy config .`, `checkov -d .`, `terraform-docs`, `gitleaks detect`.
 - Do not run `terraform apply`, and do not commit or push, unless the owner asks in that session. Ask before installing any tool.
 - A module call is removed by `terraform destroy -target=module.<name>` first, then deleting the block (a module with its own provider block cannot use `count`, `for_each` or `depends_on` on its call). Until then each module call has a commented `# depends_on = [...]`; uncomment them when the provider blocks are gone. Plain resources already use an active `depends_on`. It always goes in the calling root, never inside the module's own `main.tf` for a module call.

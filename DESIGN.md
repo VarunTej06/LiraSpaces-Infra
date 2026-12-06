@@ -171,7 +171,7 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 - `type` first: the abbreviation below. `lira` always. `role` only when there are several of one type (`web`/`api`, subnet purposes). `env` is `dev`, `prod`, or `shared` for the state resources. `region` is last: `cin` (Central India, `centralindia`); the region is confirmed in the portal before the first apply.
 - Hyphens wherever Azure allows them; where it does not (storage account, container registry) the same parts are joined with nothing between.
 - No author name in names (it goes in a tag). If a name that must be unique across Azure is taken, add `01` before the region.
-- Key Vault keeps a deleted vault's name reserved during soft delete, so a test vault is purged after `destroy` (the provider does this when purge protection is off, which it is outside prod). Purging needs a subscription-level permission, so a guest with Contributor on the resource group only may be refused; the owner then runs `az keyvault purge --name <name>`.
+- Key Vault keeps a deleted vault's name reserved during soft delete, so a test vault is purged after `destroy` (the provider does this when purge protection is off, which it is outside prod). Purging needs a subscription-level permission, so a guest without Contributor at subscription level may be refused (the DevOps group has it); if purging still fails, the owner runs `az keyvault purge --name <name>`.
 
 | Resource | Type | Dev example |
 |---|---|---|
@@ -245,7 +245,7 @@ The resource group and action group carry `Application`, `Owner`, `BusinessConta
 
 ## 4. Remote state
 
-**Decided (1 Dec 2026):** one subscription (the owner's). Friends are guests, all in one Entra ID security group, `Team.App.LiraSpaces.DevOps` (decided 6 Dec 2026; there is no second tester group). The owner creates it and grants it, on `rg-lira-dev-cin` only, the access testing needs: Contributor, Role Based Access Control Administrator (for modules that assign roles, such as `identity`, `key-vault` and `container-registry`) and any other role a module README lists. They test their module in that resource group with local state, then destroy. A budget alert guards the subscription.
+**Decided (1 Dec 2026):** one subscription (the owner's). Friends are guests, all in one Entra ID security group, `Team.App.LiraSpaces.DevOps` (decided 6 Dec 2026; there is no second tester group). The owner creates it and grants it, **on the subscription** (decided 6 Dec 2026, replacing the earlier resource-group scope), the access testing needs: Contributor, Role Based Access Control Administrator (for modules that assign roles, such as `identity`, `key-vault` and `container-registry`) and any other role a module README lists. They test their module in `rg-lira-dev-cin` with local state, then destroy. Because the access is subscription-wide, "test only in `rg-lira-dev-cin`" and "never create resource groups, VNets or subnets" (rule 24) are working agreements that Azure does not enforce. The state and cost resources are the ones to protect: the state group keeps its delete lock (`resource_group_lock_enabled`, off while testing), and no friend changes `rg-lira-tfstate-shared-cin`, `rg-lira-sub-cost-cin` or the budget. A budget alert guards the subscription.
 
 **The principle:** modules have no state; root configurations do. A state file belongs to **one root configuration in one environment**.
 
@@ -367,6 +367,8 @@ All except plan and drift run in **pre-commit** (`pre-commit-terraform` hooks), 
 ---
 
 ## 9. Documentation by each author
+
+**Team documents (decided 6 Dec 2026):** Word documents for the team (for example the GitHub guide and the Azure access and cost alerting guide) live in the shared LiraSpaces folder on Google Drive, not in this repository. Word files are binary, they would grow the repository for ever, and the repository is public. Access to the Drive folder is by invitation to each tester's address; the folder link is not written in the repository. Testers also write the sign-in guide for the Azure portal there.
 
 Each author writes plain notes in `docs/<service>.md` while they work. Enterprise polish is not needed at that stage. The notes cover: what was built and why each setting was chosen, inputs and outputs, anything Azure refused (quota, region, SKU) and the workaround, how to test, what it costs, and open questions. They then use the prompt below with an AI assistant to turn the notes into a low-level design, and review the result themselves before committing it as `docs/<service>-LLD.md`.
 

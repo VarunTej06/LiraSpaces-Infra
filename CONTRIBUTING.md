@@ -13,7 +13,13 @@ This guide is for friends who each test one or more service modules for Liraspac
 
 ## 1. One-time setup
 
-1. Accept the **GitHub** invitation (to this repository) and the **Azure** invitation (to the Liraspaces subscription; the owner adds you to the group `Team.App.LiraSpaces.DevOps`, which gets Contributor, Role Based Access Control Administrator and any other role a module README lists, on `rg-lira-dev-cin` only).
+Team documents (the GitHub guide, the Azure access guide, the portal sign-in guide) are in the shared LiraSpaces folder on Google Drive; the owner shares it with your address. Do not add Word files to this repository.
+
+1. Accept the invitations:
+   - **GitHub** (to this repository): accept within about 7 days or it lapses; ask the owner to resend if it did.
+   - **Azure** (as a guest in the owner's directory): open the email from Microsoft (check spam), select *Accept invitation*, sign in with the same address you gave the owner, accept the permissions and set up MFA. This invitation does not expire. The owner adds you to the group `Team.App.LiraSpaces.DevOps`, which holds your roles (Contributor on the subscription, a billing Reader role, and Role Based Access Control Administrator and Key Vault Secrets Officer where modules need them). You have no Entra roles, so you cannot browse users or groups; that is normal.
+   - **Sign in to the portal** at portal.azure.com, then the gear icon, *Directories + subscriptions*, and switch to *Default Directory*; or use the direct directory address from the owner. If it says "No subscriptions", sign out and in and wait a few minutes.
+   - **Cost alerts:** you are in the action group `ag-lira-sub-cost-cin`. Check you received the "added to action group" email and the test email (spam folder too), allow `azure-noreply@microsoft.com`, and tell the owner. The credit balance can take up to 12 hours to show.
 2. Install the tools. On Windows (PowerShell):
    ```
    winget install Microsoft.AzureCLI

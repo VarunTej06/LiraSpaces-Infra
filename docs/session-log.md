@@ -41,3 +41,8 @@ Detailed history by date, newest last. Read only when you need it. Current state
 - Entra guest invitations do not expire (Microsoft Learn).
 - VibeDoctor blocked in this repo (local, uncommitted settings): it belongs to the app repository.
 - Updated: DESIGN.md, AGENTS.md, CONTRIBUTING.md, README.md, STATUS.md, this log.
+- Owner decided: `Team.App.LiraSpaces.DevOps` gets its roles on the subscription (not only `rg-lira-dev-cin`), because the friends work only on this project. Contributor cannot assign roles, so Role Based Access Control Administrator stays. Limits on the state, cost group and budget are working agreements. Updated DESIGN.md, AGENTS.md, CONTRIBUTING.md, README.md, STATUS.md.
+- Owner decided: team Word documents live in the shared LiraSpaces Google Drive folder, not in the repository (binary files would grow it, and it is public). Testers have edit access to the folder. A tester writes the portal sign-in guide.
+- Two Word guides written and saved to the owner's Downloads folder: GitHub setup (LS-INF-GH-001) and Azure access and cost alerting (LS-INF-AZ-001), with numbered screenshot placeholders.
+- Updated: DESIGN.md section 9, AGENTS.md, CONTRIBUTING.md, README.md, STATUS.md.
+- README.md got an "Access and team setup" section (GitHub rules, guest invites, group, roles, sign-in, cost alerts); CONTRIBUTING.md step 1 now lists the invitation, sign-in and cost-email steps.

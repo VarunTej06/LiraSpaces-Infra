@@ -13,21 +13,20 @@ Last updated: 6 Dec 2026. Short current state only; history is in [session-log.m
 - Azure: all 13 resource providers the modules need are registered (checked 5 Dec).
 - Azure: cost alerting made by hand: `rg-lira-sub-cost-cin` and action group `ag-lira-sub-cost-cin` (email rows added), both tagged; subscription budget `budget-lira-sub-cost-cin` created and checked; recorded in DESIGN.md (6 Dec).
 
+- Documents: two Word guides written (GitHub setup; Azure access and cost alerting) and kept in the shared LiraSpaces Drive folder, not in this repository (DESIGN.md section 9). A tester writes the Azure portal sign-in guide.
+
 ## Next, in order
 1. Owner confirms the last friend: invite as guest, add to `Team.App.LiraSpaces.DevOps` and to the action group, enable MFA, check the GitHub invite.
-2. Documentation pass asked for by the owner: READMEs, Claude and AI rule files, session docs.
-3. Write the WhatsApp message to the friends covering all the GitHub and Azure setup done (not stored with personal details in this repository).
+2. Owner pastes screenshots into the two Word guides (placeholders are numbered) and uploads them to the Drive folder; confirm the billing Reader role name and whether the two planned roles are assigned.
+3. Send the WhatsApp message to the testers (kept outside this repository).
 4. Friends accept the Azure and GitHub invites (five Azure invites pending at the last check).
 5. Send a test notification from the action group (not confirmed as done).
 6. Apply `lira-state-bootstrap` (plan shown first; the owner's IP is passed as `TF_VAR_allowed_ip_addresses`), then move its state to Azure.
 7. Apply `liraspaces-foundation` for dev, which creates `rg-lira-dev-cin`.
-8. Give `Team.App.LiraSpaces.DevOps` its roles on `rg-lira-dev-cin`; fill the dev ids table in `CONTRIBUTING.md`.
+8. Give `Team.App.LiraSpaces.DevOps` its roles on the subscription (owner decided 6 Dec; can be done now); fill the dev ids table in `CONTRIBUTING.md`. Consider switching on the state group lock once the bootstrap is tested.
 9. Friends deploy-test modules, one module per PR; the owner reviews each PR for departures from the design.
 
 State bootstrap and foundation not applied (as of 5 Dec). Owner decided: bootstrap waits until invites and groups are done too (action group and budget are done).
-
-## To confirm with the owner, then record in DESIGN.md
-- Whether testers get Reader on the subscription (recommended: no).
 
 ## Open items
 - No `CODEOWNERS`, PR template, Dependabot config, pre-commit or CI workflows yet (so no required status checks).
