@@ -323,9 +323,11 @@ Prefer secrets that never pass through the pipeline at all. If Terraform creates
 | Require signed commits | Recommended (SSH signing is the easiest) |
 | Bypass list | Owner only, for emergencies. Every bypass is visible in the ruleset insights |
 
-**CODEOWNERS:** the owner owns `*`. Each friend is listed as a co-owner of the module folder they are building (`/infra-modules/key-vault/ @<github-user>`), so they are asked to review later changes to it. The owner must approve root, pipeline and `.github/` changes.
+**CODEOWNERS (decided 6 Dec 2026):** `.github/CODEOWNERS` has one line, `* @VarunTej06`. The owner is the only code owner, so only the owner's approval counts: with "Require review from Code Owners" on, an approval from a friend does not unlock the merge. Friends are not listed per module. Friends may still comment and review; the owner reviews every PR (section 10).
 
-**When the owner authors a PR:** GitHub does not let you approve your own PR. One friend must review it, or the owner uses the bypass. Bypass should be rare.
+**When the owner authors a PR:** GitHub does not let you approve your own PR, and no friend's approval counts, so the owner merges it with the ruleset's bypass (merge commit). The bypass is the owner's normal route for the owner's own PRs. Every bypass is visible in the ruleset insights.
+
+**Friends' branches (working agreement):** friends have write access, so they can create `feat/`, `fix/` and `docs/` branches and open PRs. Only `main` is protected. A friend does not push to, force-push or delete another friend's branch unless they agreed to share it.
 
 Also switch on: Dependabot alerts and version updates for the `terraform` ecosystem, secret scanning with push protection. Head branches are **not** deleted automatically; they are deleted by hand after merge (decided 5 Dec 2026).
 

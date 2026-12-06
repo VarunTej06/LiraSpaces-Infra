@@ -46,3 +46,4 @@ Detailed history by date, newest last. Read only when you need it. Current state
 - Two Word guides written and saved to the owner's Downloads folder: GitHub setup (LS-INF-GH-001) and Azure access and cost alerting (LS-INF-AZ-001), with numbered screenshot placeholders.
 - Updated: DESIGN.md section 9, AGENTS.md, CONTRIBUTING.md, README.md, STATUS.md.
 - README.md got an "Access and team setup" section (GitHub rules, guest invites, group, roles, sign-in, cost alerts); CONTRIBUTING.md step 1 now lists the invitation, sign-in and cost-email steps.
+- Owner decided: only the owner approves PRs. Added `.github/CODEOWNERS` (`* @VarunTej06`); the owner's own PRs merge with the ruleset bypass. Friends' branches are protected by agreement only. Updated DESIGN.md section 6, AGENTS.md, CONTRIBUTING.md, README.md, STATUS.md. Owner still switches on "Require review from Code Owners" after this is on `main`.

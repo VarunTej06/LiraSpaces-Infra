@@ -1,0 +1,3 @@
+# Only the owner approves pull requests (DESIGN.md section 6).
+# With "Require review from Code Owners" on in the ruleset on main, an approval from anyone else does not count.
+* @VarunTej06

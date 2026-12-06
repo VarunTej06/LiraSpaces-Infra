@@ -102,7 +102,7 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 
 **GitHub**
 - The repository is public. Testers are invited as collaborators; an invitation lapses after about 7 days if it is not accepted.
-- A ruleset on `main` restricts deletion, blocks force pushes and requires a pull request. Code owner review and status checks are off until `CODEOWNERS` and CI exist.
+- A ruleset on `main` restricts deletion, blocks force pushes and requires a pull request. `.github/CODEOWNERS` makes the owner the only code owner, so only the owner's approval counts. Status checks are off until CI exists.
 - Only merge commits are allowed (no squash, no rebase). The owner deletes merged branches by hand.
 
 **Azure**
