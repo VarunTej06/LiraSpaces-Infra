@@ -46,7 +46,8 @@ Team documents (the GitHub guide, the Azure access guide, the portal sign-in gui
 - Branch from `main`: `feat/<module>-<what>`, for example `feat/key-vault-rbac`. Fixes use `fix/<module>-<what>`, docs use `docs/<what>`.
 - One module per pull request. PRs are merged with a **merge commit** (no squash or rebase), so every commit you push stays on `main`. Write each commit message, and the PR title, as a Conventional Commit: `feat(key-vault): RBAC access and private endpoint`. Tidy up messages like "try again" before pushing.
 - Never push to `main`. Open a PR; only the owner's approval counts (`.github/CODEOWNERS`), so a review from a friend helps but does not unlock the merge.
-- Your branch is yours: do not push to or delete another friend's branch unless you agreed to share it.
+- Use only these prefixes: `feat/`, `fix/`, `docs/`. Any other branch name is rejected.
+- You cannot delete or force-push a branch (the owner deletes merged ones). If two of you share a branch, run `git pull --rebase` before every push. Do not push to another friend's branch unless you agreed to share it.
 
 ## 3. The module folder
 

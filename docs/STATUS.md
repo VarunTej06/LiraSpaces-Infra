@@ -29,7 +29,7 @@ Last updated: 6 Dec 2026. Short current state only; history is in [session-log.m
 State bootstrap and foundation not applied (as of 5 Dec). Owner decided: bootstrap waits until invites and groups are done too (action group and budget are done).
 
 ## Open items
-- `.github/CODEOWNERS` added (owner only, 6 Dec). Owner still switches on "Require review from Code Owners" in the ruleset after it is merged to `main`.
+- Rulesets: `main` ruleset with code owner review on and `protect-work-branches` (no delete or force-push on `feat/*`, `fix/*`, `docs/*`) done. Owner still creates `restrict-other-branches` (restrict creations; exclude `main`, `feat/*`, `fix/*`, `docs/*`; admin bypass) and then confirms; test it with a throwaway branch.
 - No PR template, Dependabot config, pre-commit or CI workflows yet (so no required status checks).
 - Dependabot alerts, secret scanning and push protection: advised, not confirmed as switched on.
 - Front Door Standard cannot reach internal Container Apps: design decision needed.

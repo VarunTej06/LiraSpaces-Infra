@@ -74,7 +74,7 @@ The owner reviews every PR with an AI assistant. Friends test and fix most modul
 
 ## Workflow
 
-- Branches: `feat/<module>-<what>`, `fix/<module>-<what>`, `docs/<what>`. One module per PR (except the owner's starting code for all modules), merge commits (no squash or rebase), Conventional Commit messages and PR titles, ticket `LTF-<n>`.
+- Branches: `feat/<module>-<what>`, `fix/<module>-<what>`, `docs/<what>`, and no other prefix. Friends cannot delete or force-push them (ruleset 2); only the owner deletes merged branches. One module per PR (except the owner's starting code for all modules), merge commits (no squash or rebase), Conventional Commit messages and PR titles, ticket `LTF-<n>`.
 - The owner provides starting code for every module; friends deploy-test and fix it. Testers are all in the group `Team.App.LiraSpaces.DevOps`, which the owner grants Contributor, Role Based Access Control Administrator and any other role a module README lists, on the subscription (decided 6 Dec 2026).
 - Friends test only in `rg-lira-dev-cin` with local state, then destroy. They never create resource groups, VNets, subnets or DNS zones, and never touch resources they did not create, the state group, the cost group or the budget. Their Azure access is subscription-wide, so this is an agreement, not something Azure enforces.
 - Before every PR: `terraform fmt -recursive -check`, then `terraform init -backend=false` and `terraform validate` in every module and root. When installed: `tflint`, `trivy config .`, `checkov -d .`, `terraform-docs`, `gitleaks detect`.

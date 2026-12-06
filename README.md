@@ -104,6 +104,7 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 - The repository is public. Testers are invited as collaborators; an invitation lapses after about 7 days if it is not accepted.
 - A ruleset on `main` restricts deletion, blocks force pushes and requires a pull request. `.github/CODEOWNERS` makes the owner the only code owner, so only the owner's approval counts. Status checks are off until CI exists.
 - Only merge commits are allowed (no squash, no rebase). The owner deletes merged branches by hand.
+- A second ruleset stops friends deleting or force-pushing `feat/*`, `fix/*` and `docs/*` branches. Branch names must start with `feat/`, `fix/` or `docs/` (DESIGN.md section 6).
 
 **Azure**
 - Testers are invited as **guests** to the owner's Microsoft Entra directory with the address they gave. A guest invitation does not expire. The tester accepts it from the email, signs in with that address and sets up MFA.
