@@ -29,7 +29,7 @@ Last updated: 6 Dec 2026. Short current state only; history is in [session-log.m
 State bootstrap and foundation not applied (as of 5 Dec). Owner decided: bootstrap waits until invites and groups are done too (action group and budget are done).
 
 ## Open items
-- Rulesets: `main` ruleset with code owner review on and `protect-work-branches` (no delete or force-push on `feat/*`, `fix/*`, `docs/*`) done. Owner still creates `restrict-other-branches` (restrict creations; exclude `main`, `feat/*`, `fix/*`, `docs/*`; admin bypass) and then confirms; test it with a throwaway branch.
+- Rulesets done (6 Dec): `main` (code owner review on), `protect-work-branches` (no delete or force-push on `feat/*`, `fix/*`, `docs/*`) and `restrict-other-branches` (only those prefixes can be created; admin bypass). Not yet tested with a friend's account.
 - No PR template, Dependabot config, pre-commit or CI workflows yet (so no required status checks).
 - Dependabot alerts, secret scanning and push protection: advised, not confirmed as switched on.
 - Front Door Standard cannot reach internal Container Apps: design decision needed.
