@@ -329,7 +329,7 @@ Prefer secrets that never pass through the pipeline at all. If Terraform creates
 
 **Ruleset 2, `protect-work-branches` (created 6 Dec 2026):** targets `feat/*`, `fix/*` and `docs/*`. Rules: restrict deletions and block force pushes; nothing else (no required PR, so friends can push normally). Bypass: repository admin (the owner), always allow. Friends can create and push to these branches and open PRs, but cannot delete or force-push them. Two friends may share a branch with normal pushes (`git pull --rebase` first). A friend does not push to another friend's branch unless they agreed to share it. Only the owner deletes merged branches, by hand.
 
-**Branch names (decided 6 Dec 2026):** every branch is `feat/<module>-<what>`, `fix/<module>-<what>` or `docs/<what>`, and nothing else. Ruleset 3, `restrict-other-branches`, enforces it: it targets all branches except `main`, `feat/*`, `fix/*` and `docs/*` and has one rule, restrict creations, with the owner as bypass (status in `docs/STATUS.md`).
+**Branch names (decided 6 Dec 2026):** every branch is `feat/<module>-<what>`, `fix/<module>-<what>` or `docs/<what>`, and nothing else. Ruleset 3, `restrict-other-branches`, enforces it (created 6 Dec 2026): it targets all branches except `main`, `feat/*`, `fix/*` and `docs/*` and has one rule, restrict creations, with the owner as bypass.
 
 Also switch on: Dependabot alerts and version updates for the `terraform` ecosystem, secret scanning with push protection. Head branches are **not** deleted automatically; they are deleted by hand after merge (decided 5 Dec 2026).
 
