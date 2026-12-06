@@ -171,7 +171,7 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 - `type` first: the abbreviation below. `lira` always. `role` only when there are several of one type (`web`/`api`, subnet purposes). `env` is `dev`, `prod`, or `shared` for the state resources. `region` is last: `cin` (Central India, `centralindia`); the region is confirmed in the portal before the first apply.
 - Hyphens wherever Azure allows them; where it does not (storage account, container registry) the same parts are joined with nothing between.
 - No author name in names (it goes in a tag). If a name that must be unique across Azure is taken, add `01` before the region.
-- Key Vault keeps a deleted vault's name reserved during soft delete, so a test vault is purged after `destroy` (the provider does this when purge protection is off, which it is outside prod). Purging needs a subscription-level permission, so a guest with Contributor on the resource group only may be refused; the owner then runs `az keyvault purge --name <name>`.
+- Key Vault keeps a deleted vault's name reserved during soft delete, so a test vault is purged after `destroy` (the provider does this when purge protection is off, which it is outside prod). Purging needs a subscription-level permission, so a guest without Contributor at subscription level may be refused (the DevOps group has it); if purging still fails, the owner runs `az keyvault purge --name <name>`.
 
 | Resource | Type | Dev example |
 |---|---|---|
@@ -225,7 +225,7 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 | `BusinessContact` | one name, initial first: `Y Varun Tej` (never an email) | Caller |
 | `SupportContact` | two names joined with `;`: `T Sumanth; K Naveen` (never emails) | Caller |
 | `Criticality` | `high`, `medium` or `low`: `high` for bootstrap and foundation, `low` for dev | Caller |
-| `ManagedBy` | `Terraform` | Caller |
+| `ManagedBy` | `Terraform`; `Manual` only on the hand-made resources under "Cost alerting" below | Caller |
 | `Repository` | `LiraSpaces-Infra` | Caller |
 | `TerraformRoot` | the folder that deployed it: `liraspaces-dev`, `lira-state-bootstrap`, or the module folder while testing | Caller |
 | `Module` | the module folder name, e.g. `key-vault` | The module itself (`locals`) |
@@ -235,11 +235,17 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 
 Inside a module: `tags = merge(var.tags, local.module_tags, { CreatedDate = formatdate("YYYY-MM-DD", timestamp()) })`, where `local.module_tags = { Module = "key-vault", ModuleAuthor = "<name>" }`. A Key Vault secret accepts at most 15 tags, so a module that writes a secret leaves `DataClassification` off the secret. The repository is public, so tag values hold names (initial first, e.g. `Y Varun Tej`) or usernames, never emails. Each calling root (`lira-state-bootstrap`, `liraspaces-foundation`, `liraspaces-dev`) sets the caller tags in its tfvars and passes them to every module; a module test sets generic values (`CC-Module-Test`).
 
+### Cost alerting, created by hand (6 Dec 2026)
+
+The subscription's cost alerting is made by hand in the portal, outside every Terraform root: resource group `rg-lira-sub-cost-cin` and, in it, action group `ag-lira-sub-cost-cin`. `sub` stands where the environment normally goes and comes before the role `cost`; this order is accepted for these names and the budget below only. Recipients are individual email addresses, kept only in Azure. The subscription budget `budget-lira-sub-cost-cin` (monthly, whole subscription) alerts the action group at 50%, 80% and 100% of actual cost and 80% and 100% of forecast cost; its amount is kept only in Azure. The owner is a direct recipient on the budget and not in the action group, so no alert arrives twice. A budget only warns; it stops nothing.
+
+The resource group and action group carry `Application`, `Owner`, `BusinessContact`, `SupportContact` and `Repository` as above, and: `Environment` = `shared`, `CostCenter` and `CostCenterEnvironment` = `CC-CostManagement`, `Purpose` = `Cost alerting - Subscription-Resources`, `Criticality` = `medium`, `ManagedBy` = `Manual`, `DataClassification` = `Internal`, `CreatedDate` = the day created. They have no `TerraformRoot`, `Module` or `ModuleAuthor`. A budget takes no tags.
+
 ---
 
 ## 4. Remote state
 
-**Decided (1 Dec 2026):** one subscription (the owner's). Friends are guests with Contributor on `rg-lira-dev-cin` only; a friend testing a module that assigns roles (`identity`, `key-vault`, `container-registry` and others whose README says so) also gets Role Based Access Control Administrator on that group (decided 5 Dec 2026). They test their module in that resource group with local state, then destroy. A budget alert guards the subscription.
+**Decided (1 Dec 2026):** one subscription (the owner's). Friends are guests, all in one Entra ID security group, `Team.App.LiraSpaces.DevOps` (decided 6 Dec 2026; there is no second tester group). The owner creates it and grants it, **on the subscription** (decided 6 Dec 2026, replacing the earlier resource-group scope), the access testing needs: Contributor, Role Based Access Control Administrator (for modules that assign roles, such as `identity`, `key-vault` and `container-registry`) and any other role a module README lists. They test their module in `rg-lira-dev-cin` with local state, then destroy. Because the access is subscription-wide, "test only in `rg-lira-dev-cin`" and "never create resource groups, VNets or subnets" (rule 24) are working agreements that Azure does not enforce. The state and cost resources are the ones to protect: the state group keeps its delete lock (`resource_group_lock_enabled`, off while testing), and no friend changes `rg-lira-tfstate-shared-cin`, `rg-lira-sub-cost-cin` or the budget. A budget alert guards the subscription.
 
 **The principle:** modules have no state; root configurations do. A state file belongs to **one root configuration in one environment**.
 
@@ -317,9 +323,11 @@ Prefer secrets that never pass through the pipeline at all. If Terraform creates
 | Require signed commits | Recommended (SSH signing is the easiest) |
 | Bypass list | Owner only, for emergencies. Every bypass is visible in the ruleset insights |
 
-**CODEOWNERS:** the owner owns `*`. Each friend is listed as a co-owner of the module folder they are building (`/infra-modules/key-vault/ @<github-user>`), so they are asked to review later changes to it. The owner must approve root, pipeline and `.github/` changes.
+**CODEOWNERS (decided 6 Dec 2026):** `.github/CODEOWNERS` has one line, `* @VarunTej06`. The owner is the only code owner, so only the owner's approval counts: with "Require review from Code Owners" on, an approval from a friend does not unlock the merge. Friends are not listed per module. Friends may still comment and review; the owner reviews every PR (section 10).
 
-**When the owner authors a PR:** GitHub does not let you approve your own PR. One friend must review it, or the owner uses the bypass. Bypass should be rare.
+**When the owner authors a PR:** GitHub does not let you approve your own PR, and no friend's approval counts, so the owner merges it with the ruleset's bypass (merge commit). The bypass is the owner's normal route for the owner's own PRs. Every bypass is visible in the ruleset insights.
+
+**Friends' branches (working agreement):** friends have write access, so they can create `feat/`, `fix/` and `docs/` branches and open PRs. Only `main` is protected. A friend does not push to, force-push or delete another friend's branch unless they agreed to share it.
 
 Also switch on: Dependabot alerts and version updates for the `terraform` ecosystem, secret scanning with push protection. Head branches are **not** deleted automatically; they are deleted by hand after merge (decided 5 Dec 2026).
 
@@ -361,6 +369,8 @@ All except plan and drift run in **pre-commit** (`pre-commit-terraform` hooks), 
 ---
 
 ## 9. Documentation by each author
+
+**Team documents (decided 6 Dec 2026):** Word documents for the team (for example the GitHub guide and the Azure access and cost alerting guide) live in the shared LiraSpaces folder on Google Drive, not in this repository. Word files are binary, they would grow the repository for ever, and the repository is public. Access to the Drive folder is by invitation to each tester's address; the folder link is not written in the repository. Testers also write the sign-in guide for the Azure portal there.
 
 Each author writes plain notes in `docs/<service>.md` while they work. Enterprise polish is not needed at that stage. The notes cover: what was built and why each setting was chosen, inputs and outputs, anything Azure refused (quota, region, SKU) and the workaround, how to test, what it costs, and open questions. They then use the prompt below with an AI assistant to turn the notes into a low-level design, and review the result themselves before committing it as `docs/<service>-LLD.md`.
 

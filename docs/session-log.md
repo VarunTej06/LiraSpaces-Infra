@@ -30,3 +30,20 @@ Detailed history by date, newest last. Read only when you need it. Current state
 - Cost action group goes in its own resource group, not the state or dev group: `rg-lira-sub-cost-cin`.
 - Added `AGENTS.md` (shared AI rules, imported by `CLAUDE.md`), `docs/STATUS.md` and this log, to keep context without long chats.
 - Owner decided: they apply the bootstrap and test only a few modules; friends test and fix the rest. The owner reviews their PRs with an AI assistant, looks for departures from the design or practices, and decides whether to have the PR fixed or the design updated.
+
+## 6 Dec 2026: cost alerting, tester group and invites
+- Owner decided: state bootstrap waits until guest invites, group, action group and budget are done.
+- Cost alerting made by hand by the owner: action group `ag-lira-sub-cost-cin` in `rg-lira-sub-cost-cin` and budget `budget-lira-sub-cost-cin` (monthly, no filter, three actual and two forecast alerts, all linked to the action group). Tags applied to the group and action group and verified; recorded in DESIGN.md section 3.
+- The owner is the budget's direct recipient and not in the action group, so no alert arrives twice (checked).
+- Owner decided: one tester group only, `Team.App.LiraSpaces.DevOps` (security, assigned membership), granted access by the owner on `rg-lira-dev-cin`. No roles on it yet.
+- Five friends invited as guests and added to the group; all pending acceptance at the last check. One more friend still to be invited.
+- Owner reported MFA enabled for the invited users (not checked from the CLI; the security defaults setting could not be read).
+- Entra guest invitations do not expire (Microsoft Learn).
+- VibeDoctor blocked in this repo (local, uncommitted settings): it belongs to the app repository.
+- Updated: DESIGN.md, AGENTS.md, CONTRIBUTING.md, README.md, STATUS.md, this log.
+- Owner decided: `Team.App.LiraSpaces.DevOps` gets its roles on the subscription (not only `rg-lira-dev-cin`), because the friends work only on this project. Contributor cannot assign roles, so Role Based Access Control Administrator stays. Limits on the state, cost group and budget are working agreements. Updated DESIGN.md, AGENTS.md, CONTRIBUTING.md, README.md, STATUS.md.
+- Owner decided: team Word documents live in the shared LiraSpaces Google Drive folder, not in the repository (binary files would grow it, and it is public). Testers have edit access to the folder. A tester writes the portal sign-in guide.
+- Two Word guides written and saved to the owner's Downloads folder: GitHub setup (LS-INF-GH-001) and Azure access and cost alerting (LS-INF-AZ-001), with numbered screenshot placeholders.
+- Updated: DESIGN.md section 9, AGENTS.md, CONTRIBUTING.md, README.md, STATUS.md.
+- README.md got an "Access and team setup" section (GitHub rules, guest invites, group, roles, sign-in, cost alerts); CONTRIBUTING.md step 1 now lists the invitation, sign-in and cost-email steps.
+- Owner decided: only the owner approves PRs. Added `.github/CODEOWNERS` (`* @VarunTej06`); the owner's own PRs merge with the ruleset bypass. Friends' branches are protected by agreement only. Updated DESIGN.md section 6, AGENTS.md, CONTRIBUTING.md, README.md, STATUS.md. Owner still switches on "Require review from Code Owners" after this is on `main`.

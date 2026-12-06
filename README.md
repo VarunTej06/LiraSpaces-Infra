@@ -69,6 +69,10 @@ Modules sit beside these layers: they hold no state and no data blocks, and each
 | Virtual machine | `vm` | `vm-lira-agent-dev-cin` |
 | VM NIC, OS disk, public IP | `nic`, `osdisk`, `pip` | `nic-lira-vmagent-dev-cin`, `osdisk-lira-vmagent-dev-cin`, `pip-lira-vmagent-dev-cin` |
 
+Team Word documents are kept in the shared LiraSpaces Google Drive folder, not in this repository.
+
+Cost alerting is made by hand, outside Terraform: `rg-lira-sub-cost-cin`, `ag-lira-sub-cost-cin` and `budget-lira-sub-cost-cin` (accepted name order and tag values in [DESIGN.md](DESIGN.md) section 3).
+
 ## Tags
 
 Every resource carries these. A module rejects a call whose `var.tags` misses a caller key.
@@ -84,13 +88,30 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 | `BusinessContact` | one name, initial first: `Y Varun Tej` (never an email) | Caller |
 | `SupportContact` | two names joined with `;`: `T Sumanth; K Naveen` (never emails) | Caller |
 | `Criticality` | `high`, `medium` or `low`: `high` for bootstrap and foundation, `low` for dev | Caller |
-| `ManagedBy` | `Terraform` | Caller |
+| `ManagedBy` | `Terraform`; `Manual` on the hand-made cost alerting resources | Caller |
 | `Repository` | `LiraSpaces-Infra` | Caller |
 | `TerraformRoot` | the folder that deployed it (`liraspaces-dev`, `lira-state-bootstrap`, or the module folder while testing) | Caller |
 | `Module` | the module folder name | The module (`locals`) |
 | `ModuleAuthor` | the author's first name or GitHub username, never an email | The module (`locals`) |
 | `CreatedDate` | `YYYY-MM-DD`, then ignored on later changes | The module |
 | `DataClassification` (optional) | `Confidential` on Storage, Key Vault, PostgreSQL; `Internal` elsewhere | Caller |
+
+## Access and team setup
+
+Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for a tester are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**GitHub**
+- The repository is public. Testers are invited as collaborators; an invitation lapses after about 7 days if it is not accepted.
+- A ruleset on `main` restricts deletion, blocks force pushes and requires a pull request. `.github/CODEOWNERS` makes the owner the only code owner, so only the owner's approval counts. Status checks are off until CI exists.
+- Only merge commits are allowed (no squash, no rebase). The owner deletes merged branches by hand.
+
+**Azure**
+- Testers are invited as **guests** to the owner's Microsoft Entra directory with the address they gave. A guest invitation does not expire. The tester accepts it from the email, signs in with that address and sets up MFA.
+- All testers are in one security group, `Team.App.LiraSpaces.DevOps`. Roles go to the group, never to a person: Contributor on the subscription, a Reader role at billing level (to see the credit balance), and Role Based Access Control Administrator and Key Vault Secrets Officer where modules need them. Testers hold no Entra roles, so they cannot browse users or groups; that is intended.
+- Sign in either at portal.azure.com and switch to the owner's directory (gear icon, Directories + subscriptions), or with the direct directory address the owner shares in the team group.
+- Because access is subscription-wide, the limits (test only in `rg-lira-dev-cin`; never touch the state group, the cost group or the budget) are working agreements.
+
+**Cost alerting** (made by hand, outside Terraform): the budget `budget-lira-sub-cost-cin` warns at 50%, 80% and 100% of actual and 80% and 100% of forecast cost. It emails the action group `ag-lira-sub-cost-cin`, which holds each tester's address. Each tester checks they received the "added to action group" and test emails (spam folder too) and tells the owner. A budget only warns; it stops nothing.
 
 ## Modules
 
@@ -119,7 +140,7 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 
 ## Prerequisites
 
-- An Azure account with access to the Liraspaces subscription, and a GitHub account invited to this repository. Testing a module that assigns roles also needs Role Based Access Control Administrator on `rg-lira-dev-cin` (the owner grants it).
+- An Azure account with access to the Liraspaces subscription, and a GitHub account invited to this repository. The owner adds testers to the group `Team.App.LiraSpaces.DevOps` and grants it the roles needed on the subscription, including Contributor and Role Based Access Control Administrator.
 - Azure CLI and Terraform CLI **1.16.7** (see [CONTRIBUTING.md](CONTRIBUTING.md) for install steps).
 - The check tools: tflint, trivy, checkov, terraform-docs, gitleaks, pre-commit. Install the current stable release; the owner records the tested versions here:
 

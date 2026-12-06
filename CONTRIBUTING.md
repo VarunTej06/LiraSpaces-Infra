@@ -13,7 +13,13 @@ This guide is for friends who each test one or more service modules for Liraspac
 
 ## 1. One-time setup
 
-1. Accept the **GitHub** invitation (to this repository) and the **Azure** invitation (to the Liraspaces subscription; you get Contributor on `rg-lira-dev-cin` only; if your module assigns roles, as its README says, also Role Based Access Control Administrator on that group).
+Team documents (the GitHub guide, the Azure access guide, the portal sign-in guide) are in the shared LiraSpaces folder on Google Drive; the owner shares it with your address. Do not add Word files to this repository.
+
+1. Accept the invitations:
+   - **GitHub** (to this repository): accept within about 7 days or it lapses; ask the owner to resend if it did.
+   - **Azure** (as a guest in the owner's directory): open the email from Microsoft (check spam), select *Accept invitation*, sign in with the same address you gave the owner, accept the permissions and set up MFA. This invitation does not expire. The owner adds you to the group `Team.App.LiraSpaces.DevOps`, which holds your roles (Contributor on the subscription, a billing Reader role, and Role Based Access Control Administrator and Key Vault Secrets Officer where modules need them). You have no Entra roles, so you cannot browse users or groups; that is normal.
+   - **Sign in to the portal** at portal.azure.com, then the gear icon, *Directories + subscriptions*, and switch to *Default Directory*; or use the direct directory address from the owner. If it says "No subscriptions", sign out and in and wait a few minutes.
+   - **Cost alerts:** you are in the action group `ag-lira-sub-cost-cin`. Check you received the "added to action group" email and the test email (spam folder too), allow `azure-noreply@microsoft.com`, and tell the owner. The credit balance can take up to 12 hours to show.
 2. Install the tools. On Windows (PowerShell):
    ```
    winget install Microsoft.AzureCLI
@@ -39,7 +45,8 @@ This guide is for friends who each test one or more service modules for Liraspac
 
 - Branch from `main`: `feat/<module>-<what>`, for example `feat/key-vault-rbac`. Fixes use `fix/<module>-<what>`, docs use `docs/<what>`.
 - One module per pull request. PRs are merged with a **merge commit** (no squash or rebase), so every commit you push stays on `main`. Write each commit message, and the PR title, as a Conventional Commit: `feat(key-vault): RBAC access and private endpoint`. Tidy up messages like "try again" before pushing.
-- Never push to `main`. Open a PR; the owner reviews it.
+- Never push to `main`. Open a PR; only the owner's approval counts (`.github/CODEOWNERS`), so a review from a friend helps but does not unlock the merge.
+- Your branch is yours: do not push to or delete another friend's branch unless you agreed to share it.
 
 ## 3. The module folder
 
