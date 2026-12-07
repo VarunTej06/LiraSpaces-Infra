@@ -149,13 +149,13 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 | `front-door` | One entry point for the site | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `waf-policy` | Web application firewall rules for Front Door | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `load-balancer` | TCP/UDP load balancing for VMs | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `azure-firewall` | Azure Firewall (Basic by default) with policy and rules | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `azure-firewall` | Azure Firewall (Premium by default) with policy and rules | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `application-gateway` | Application Gateway WAF_v2 with its WAF policy | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `container-instances` | Container groups, private by default | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `function-app` | Linux function app with a managed identity | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `logic-app` | Consumption logic app with HTTP triggers | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `app-service` | Linux web app and plan, private by default | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `aks` | Kubernetes cluster, private API by default | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `container-instances` | Container groups, private address only | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `function-app` | Linux function app on Elastic Premium, private only | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `logic-app` | Logic App Standard on a Workflow Standard plan, private only | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `app-service` | Linux web app on a Premium v3 plan, private only | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `aks` | Kubernetes cluster (Standard tier, three zones), private API only | Varun Tej | to be assigned | Drafted, validated, not applied |
 
 ## Prerequisites
 

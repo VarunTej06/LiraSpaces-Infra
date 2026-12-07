@@ -50,7 +50,7 @@ Any change to a rule, name, structure, version or step is made in `DESIGN.md` **
 5. `for_each` and built-in functions instead of repeated blocks.
 6. A comment on every resource and every non-obvious line.
 6a. Resource and data block local names say what the resource is (`azurerm_storage_account.storage_account`, `azurerm_management_lock.resource_group_lock`), never `this`.
-7. Secure defaults: public network access off, TLS 1.2, HTTPS only, shared keys off where supported.
+7. Secure defaults: public network access off, TLS 1.2, HTTPS only, shared keys off where supported. Service modules use enterprise plans with VNet integration and private networking (never Basic or Free tiers) and are private only, with no variable to open them (DESIGN.md rule 27).
 8. Outputs are ids and names only. A secret is never an output, and `sensitive = true` if it must be.
 9. A password comes from `random_password` stored in Key Vault. Secret variables are `sensitive = true`, set with `TF_VAR_<name>`.
 
