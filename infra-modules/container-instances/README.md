@@ -1,6 +1,6 @@
 # container-instances
 
-Creates an Azure container group: one or more containers that share a lifetime and a network address. Private by default (inside a delegated subnet); it suits one-off jobs and small services without a cluster.
+Creates an Azure container group: one or more containers that share a lifetime and a network address. Private address only (inside a delegated subnet, no public option); it suits one-off jobs and small services without a cluster.
 
 | | |
 |---|---|
@@ -17,7 +17,7 @@ Creates an Azure container group: one or more containers that share a lifetime a
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). The test tfvars use `ip_address_type = "None"` and a public sample image, so no subnet is needed. A Private group needs a subnet delegated to `Microsoft.ContainerInstance/containerGroups` that nothing else uses (DESIGN.md section 11, decision 3).
+Standalone, from this folder (local state, in `rg-lira-dev-cin`). The group has a private address only, so it needs a subnet delegated to `Microsoft.ContainerInstance/containerGroups` that nothing else uses: `snet-lira-aci-dev-cin`, which the owner must add to the foundation first (DESIGN.md section 11, decision 3). The test tfvars run a public sample image; the group needs a route to pull it (or use a private registry).
 
 ```bash
 terraform init
@@ -35,7 +35,7 @@ module "jobs" {
   environment         = var.environment
   role                = "jobs"
   resource_group_name = data.azurerm_resource_group.resource_group.name
-  subnet_id           = data.azurerm_subnet.aci.id # ip_address_type = "Private" is the default
+  subnet_id           = data.azurerm_subnet.aci.id # always a private address in this subnet
 
   identity_ids              = [module.identity.identity_ids["jobs"]]
   image_registry_identities = { "acrliradevcin.azurecr.io" = module.identity.identity_ids["jobs"] }
@@ -61,8 +61,7 @@ module "jobs" {
 | `role` | What it does, e.g. `web`; part of every name | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |
-| `ip_address_type` | `Private`, `Public` or `None` | `string` | `Private` | no |
-| `subnet_id` | Delegated subnet; required for Private, null otherwise (a precondition) | `string` | `null` | no |
+| `subnet_id` | Delegated subnet (`snet-lira-aci-<env>-cin`) | `string` | none | yes |
 | `os_type` | `Linux` or `Windows` | `string` | `Linux` | no |
 | `restart_policy` | `Always`, `OnFailure` or `Never` | `string` | `OnFailure` | no |
 | `containers` | Map by name: `image`, `cpu` (1), `memory` (1.5), `ports`, `environment_variables`, `commands` | `map(object)` | none | yes |
@@ -78,17 +77,17 @@ module "jobs" {
 |---|---|
 | `id` | Resource id of the container group |
 | `name` | Name of the container group |
-| `ip_address` | Private, public or no address, by `ip_address_type` |
+| `ip_address` | The private address in the subnet |
 
 ## Security
 
-- Network exposure: Private by default. `Public` gives the group an internet address: avoid it for anything real.
+- Network exposure: private only. The group always has a private address in the delegated subnet; there is no public or address-less option.
 - Identity and access: no role beyond `Contributor` on `rg-lira-dev-cin` is needed. Pulling from the registry needs the `AcrPull` role for the identity (assigned by the `identity` module).
 - Secrets: `secure_environment_variables` is sensitive and is set with `TF_VAR_secure_environment_variables`; it is kept in state, so state access is protected (DESIGN.md section 7).
 
 ## Dependencies
 
-For Private: a delegated subnet (`liraspaces-foundation`, to be added). For registry pulls: `container-registry` and `identity`.
+A delegated subnet (`liraspaces-foundation`, to be added). For registry pulls: `container-registry` and `identity`.
 
 ## Environment differences
 
@@ -107,4 +106,4 @@ Billed per second for the CPU and memory of running containers. A group left run
 - The foundation does not create the delegated subnet yet (DESIGN.md section 11, decision 3).
 - `Microsoft.ContainerInstance` must be registered before the first apply (azurerm 5 registers nothing by default); it is not on the list checked on 5 Dec.
 - Not supported: volumes, probes, init containers, DNS settings, GPU, diagnostics to Log Analytics (it needs a workspace key, a secret).
-- `ip_address_type = "None"` is allowed by the provider schema; confirm Azure accepts it on the first test.
+- A private group pulling a public image needs outbound internet through the VNet (for example the firewall); confirm on the first test.
