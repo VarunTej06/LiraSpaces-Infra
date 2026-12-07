@@ -1,6 +1,6 @@
 # azure-firewall
 
-Creates an Azure Firewall in a VNet with its firewall policy and optional rule collection groups (network and application rules). The default SKU is Basic, the cheapest.
+The default SKU is Premium (TLS inspection and intrusion detection are available); Standard by variable. Basic is not offered. Threat intelligence blocks bad traffic by default.
 
 | | |
 |---|---|
@@ -17,11 +17,11 @@ Creates an Azure Firewall in a VNet with its firewall policy and optional rule c
 | `azurerm_firewall_policy.firewall_policy` | `afwp-lira-<env>-cin` | Same tier as the firewall; threat intelligence mode; optional DNS proxy |
 | `azurerm_firewall_policy_rule_collection_group.rule_collection_group` | `rcg-lira-<key>-<env>-cin` | One per entry of `rule_collection_groups` |
 | `azurerm_public_ip.firewall_public_ip` | `pip-lira-afw-<env>-cin` | Standard, static |
-| `azurerm_public_ip.management_public_ip` | `pip-lira-afwmgmt-<env>-cin` | Only when `management_subnet_id` is set (always for Basic) |
+| `azurerm_public_ip.management_public_ip` | `pip-lira-afwmgmt-<env>-cin` | Only when `management_subnet_id` is set (forced tunnelling) |
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). The two firewall subnets must exist first: the owner adds `AzureFirewallSubnet` and `AzureFirewallManagementSubnet` (at least /26 each) to the foundation (DESIGN.md section 11, decision 3). A firewall costs money every hour it exists: destroy right after the test.
+Standalone, from this folder (local state, in `rg-lira-dev-cin`). The firewall subnet must exist first: the owner adds `AzureFirewallSubnet` (at least /26) to the foundation (DESIGN.md section 11, decision 3). A firewall costs money every hour it exists: destroy right after the test.
 
 ```bash
 terraform init
@@ -58,11 +58,11 @@ module "firewall" {
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |
 | `firewall_subnet_id` | Id of the subnet named exactly `AzureFirewallSubnet` | `string` | none | yes |
-| `management_subnet_id` | Id of the subnet named exactly `AzureFirewallManagementSubnet`; required for Basic (a precondition) | `string` | `null` | no |
+| `management_subnet_id` | Id of the subnet named exactly `AzureFirewallManagementSubnet`; only for forced tunnelling | `string` | `null` | no |
 | `zones` | Availability zones, subset of `1`, `2`, `3` | `list(string)` | `[]` | no |
-| `sku_tier` | `Basic`, `Standard` or `Premium` | `string` | `Basic` | no |
-| `threat_intelligence_mode` | `Alert`, `Deny` or `Off`; Basic supports `Alert` only (a precondition) | `string` | `Alert` | no |
-| `dns_proxy_enabled` | Firewall answers DNS for the VNet; not on Basic (a precondition) | `bool` | `false` | no |
+| `sku_tier` | `Standard` or `Premium` (Basic is not offered) | `string` | `Premium` | no |
+| `threat_intelligence_mode` | `Deny`, `Alert` or `Off` | `string` | `Deny` | no |
+| `dns_proxy_enabled` | Firewall answers DNS for the VNet | `bool` | `false` | no |
 | `rule_collection_groups` | Map by key: `priority` (100 to 65000), `network_rule_collections`, `application_rule_collections` (each with `priority`, `action` Allow or Deny, `rules`) | `map(object)` | `{}` | no |
 | `tags` | Caller tags (see resource-group); no `@` in values; all 12 required keys | `map(string)` | none | yes |
 <!-- END_TF_DOCS -->
@@ -79,14 +79,14 @@ module "firewall" {
 
 ## Security
 
-- Network exposure: the firewall has a public IP (and a management one on Basic). With no rules it denies all traffic that is routed through it.
+- Network exposure: the firewall has a public IP for outbound traffic of the VNet (source address translation); nothing listens on it unless a rule says so. With no rules it denies all traffic that is routed through it.
 - Identity and access: no Azure role beyond `Contributor` on `rg-lira-dev-cin` is needed; no roles assigned. The subnets are in the same VNet, so the caller needs `Microsoft.Network/virtualNetworks/subnets/join/action`, which Contributor includes.
-- Threat intelligence is `Alert` by default (the only mode Basic supports); `Deny` needs Standard or Premium.
+- Threat intelligence is `Deny` by default: known bad addresses are blocked, not only logged.
 - Secrets: none.
 
 ## Dependencies
 
-`liraspaces-foundation` (resource group, VNet and the two firewall subnets, once added). Traffic reaches the firewall only through a route table that points at `private_ip_address`; this module does not create route tables.
+`liraspaces-foundation` (resource group, VNet and the firewall subnet, once added).
 
 ## Environment differences
 
@@ -98,12 +98,12 @@ Not yet applied.
 
 ## Cost
 
-A firewall is charged every hour it exists, plus data processed. Basic is the cheapest tier and still costs far more than most modules here. The trial subscription has limited credit: destroy straight after the test.
+A firewall is charged every hour it exists, plus data processed, and the Premium tier costs more than Standard. It is among the most expensive modules here. The trial subscription has limited credit: destroy straight after the test.
 
 ## Known issues and open questions
 
-- The foundation does not create the firewall subnets yet (DESIGN.md section 11, decision 3).
+- The foundation does not create the firewall subnet yet (DESIGN.md section 11, decision 3).
 - azurerm 5.x registers no resource providers by default. `Microsoft.Network` must be registered (it is, as checked on 5 Dec).
-- Not supported by this module: NAT rule collections, IP groups, TLS inspection and intrusion detection (Premium), virtual hub firewalls, route tables, diagnostic settings (use `monitor-diagnostics`).
-- The Basic-only preconditions (management subnet, Alert mode, no DNS proxy) run at plan; they were written from the Azure Firewall SKU documentation and are not yet confirmed against a real deployment.
+- Not supported by this module: NAT rule collections, IP groups, virtual hub firewalls, route tables, diagnostic settings (use `monitor-diagnostics`).
+- TLS inspection and intrusion detection (IDPS) settings are not exposed yet: the policy gets the tier only. Add them when a workload needs them.
 - Liraspaces' apps do not need a firewall today; the ticket and its use are still to be assigned.

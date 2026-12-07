@@ -14,7 +14,7 @@ resource "azurerm_public_ip" "firewall_public_ip" {
   }
 }
 
-# Public IP for Azure's management traffic. The Basic SKU always needs it; the other SKUs only for forced tunnelling.
+# Public IP for Azure's management traffic. Only needed for forced tunnelling.
 resource "azurerm_public_ip" "management_public_ip" {
   count = local.has_mgmt_subnet ? 1 : 0
 
@@ -40,7 +40,7 @@ resource "azurerm_firewall_policy" "firewall_policy" {
   threat_intelligence_mode = var.threat_intelligence_mode
   tags                     = local.tags
 
-  # DNS proxy is switched on only when asked for (not available on Basic).
+  # DNS proxy is switched on only when asked for.
   dynamic "dns" {
     for_each = var.dns_proxy_enabled ? [1] : []
 
@@ -50,16 +50,6 @@ resource "azurerm_firewall_policy" "firewall_policy" {
   }
 
   lifecycle {
-    precondition {
-      condition     = var.sku_tier != "Basic" || var.threat_intelligence_mode == "Alert"
-      error_message = "The Basic SKU supports threat_intelligence_mode = Alert only."
-    }
-
-    precondition {
-      condition     = var.sku_tier != "Basic" || !var.dns_proxy_enabled
-      error_message = "DNS proxy is not available on the Basic SKU."
-    }
-
     # The Environment tag must agree with the environment in the name, so a wrong tag is caught at plan.
     precondition {
       condition     = var.tags["Environment"] == var.environment
@@ -150,7 +140,7 @@ resource "azurerm_firewall" "firewall" {
     public_ip_address_id = azurerm_public_ip.firewall_public_ip.id
   }
 
-  # The management side: its own subnet and public IP (needed by Basic).
+  # The management side: its own subnet and public IP (only for forced tunnelling).
   dynamic "management_ip_configuration" {
     for_each = local.has_mgmt_subnet ? [1] : []
 
@@ -164,11 +154,6 @@ resource "azurerm_firewall" "firewall" {
   depends_on = [azurerm_firewall_policy.firewall_policy]
 
   lifecycle {
-    precondition {
-      condition     = var.sku_tier != "Basic" || local.has_mgmt_subnet
-      error_message = "The Basic SKU needs management_subnet_id (the AzureFirewallManagementSubnet)."
-    }
-
     precondition {
       condition     = var.tags["Environment"] == var.environment
       error_message = "tags[\"Environment\"] must equal var.environment."

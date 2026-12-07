@@ -4,12 +4,11 @@ subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a 
 environment         = "dev"
 resource_group_name = "rg-lira-dev-cin" # the dev resource group made by the owner
 
-# The two firewall subnets are NOT in liraspaces-foundation yet (DESIGN.md section 11, decision 3):
-# the owner adds them first. Azure fixes their names. Ids use the dev VNet.
-firewall_subnet_id   = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Network/virtualNetworks/vnet-lira-dev-cin/subnets/AzureFirewallSubnet"
-management_subnet_id = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Network/virtualNetworks/vnet-lira-dev-cin/subnets/AzureFirewallManagementSubnet"
+# The firewall subnet is NOT in liraspaces-foundation yet (DESIGN.md section 11, decision 3): the owner
+# adds it first. Azure fixes its name. The id uses the dev VNet. The management subnet is not needed.
+firewall_subnet_id = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Network/virtualNetworks/vnet-lira-dev-cin/subnets/AzureFirewallSubnet"
 
-sku_tier = "Basic" # cheapest; it still costs money every hour, so destroy right after testing
+sku_tier = "Premium" # costs money every hour: destroy right after testing
 
 # One example rule: allow HTTPS to one website from the vm subnet range (10.10.0.0/16 is the dev VNet).
 rule_collection_groups = {

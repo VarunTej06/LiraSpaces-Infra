@@ -65,7 +65,7 @@ variable "firewall_subnet_id" {
 }
 
 variable "management_subnet_id" {
-  description = "Id of the subnet named exactly AzureFirewallManagementSubnet (/26 or larger). Required for the Basic SKU, optional for Standard and Premium (forced tunnelling). Leave null when not used."
+  description = "Id of the subnet named exactly AzureFirewallManagementSubnet (/26 or larger). Optional (forced tunnelling). Leave null when not used."
   type        = string
   default     = null
 
@@ -89,20 +89,20 @@ variable "zones" {
 # ---------- Firewall ----------
 
 variable "sku_tier" {
-  description = "Basic (cheapest, default), Standard or Premium. The policy gets the same tier."
+  description = "Premium (default: adds TLS inspection and intrusion detection) or Standard. The policy gets the same tier. Basic is not offered."
   type        = string
-  default     = "Basic"
+  default     = "Premium"
 
   validation {
-    condition     = contains(["Basic", "Standard", "Premium"], var.sku_tier)
-    error_message = "sku_tier must be Basic, Standard or Premium."
+    condition     = contains(["Standard", "Premium"], var.sku_tier)
+    error_message = "sku_tier must be Standard or Premium."
   }
 }
 
 variable "threat_intelligence_mode" {
-  description = "What the firewall does with traffic to or from known bad addresses: Alert (log only, default), Deny (block) or Off. Basic supports Alert only (a precondition)."
+  description = "What the firewall does with traffic to or from known bad addresses: Deny (block, default), Alert (log only) or Off."
   type        = string
-  default     = "Alert"
+  default     = "Deny"
 
   validation {
     condition     = contains(["Alert", "Deny", "Off"], var.threat_intelligence_mode)
@@ -111,7 +111,7 @@ variable "threat_intelligence_mode" {
 }
 
 variable "dns_proxy_enabled" {
-  description = "true: the firewall answers DNS queries for the VNet. Not available on Basic (a precondition)."
+  description = "true: the firewall answers DNS queries for the VNet (needed for FQDN rules in network rules)."
   type        = bool
   default     = false
 }
