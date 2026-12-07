@@ -7,10 +7,10 @@ Last updated: 6 Dec 2026. Short current state only; history is in [session-log.m
 - Friends: deploy-test and fix all the other modules.
 
 ## Done
-- 22 modules in `infra-modules/` written (`azure-firewall` and `application-gateway` added 7 Dec, written on `main`). `fmt` and `validate` pass. **None has been deployed.** `tflint`, `trivy` and `checkov` have not been run.
+- 27 modules in `infra-modules/` written (`azure-firewall`, `application-gateway`, `container-instances`, `function-app`, `logic-app`, `app-service` and `aks` added 7 Dec, committed straight to `main` with the owner's bypass). `fmt` and `validate` pass. **None has been deployed.** `tflint`, `trivy` and `checkov` have not been run.
 - PR #1 merged into `main`.
 - GitHub: ruleset on `main` created; collaborator invites sent. Merge commits only; head branches deleted by hand.
-- Azure: all 13 resource providers the modules need are registered (checked 5 Dec).
+- Azure: all 13 resource providers the first 20 modules need are registered (checked 5 Dec). The modules added on 7 Dec also need `Microsoft.Web`, `Microsoft.ContainerInstance`, `Microsoft.Logic` and `Microsoft.ContainerService`: the owner registers them before testing those modules.
 - Azure: cost alerting made by hand: `rg-lira-sub-cost-cin` and action group `ag-lira-sub-cost-cin` (email rows added), both tagged; subscription budget `budget-lira-sub-cost-cin` created and checked; recorded in DESIGN.md (6 Dec).
 
 - Documents: two Word guides written (GitHub setup; Azure access and cost alerting) and kept in the shared LiraSpaces Drive folder, not in this repository (DESIGN.md section 9). A tester writes the Azure portal sign-in guide.
@@ -37,5 +37,5 @@ State bootstrap and foundation not applied (as of 5 Dec). Owner decided: bootstr
 - `app-insights` and `log-analytics` secure defaults may need local auth or public access set in the roots.
 - Some module test values use real dev names: one tester at a time, destroy afterwards.
 - The subscription is a trial with limited time and credit: destroy after each test. Some services may be restricted on it (Front Door possibly; not verified).
-- Lira tickets: update postponed by the owner. Modules without a ticket: network-security-group, communication-services, front-door, waf-policy, load-balancer, azure-firewall, application-gateway.
-- The foundation has no subnets for the two new modules: `AzureFirewallSubnet`, `AzureFirewallManagementSubnet` and a gateway subnet (DESIGN.md section 11, decision 3). The owner adds them before either module is tested.
+- Lira tickets: update postponed by the owner. Modules without a ticket: network-security-group, communication-services, front-door, waf-policy, load-balancer, azure-firewall, application-gateway, container-instances, function-app, logic-app, app-service, aks.
+- The foundation has no subnets for the two new modules: `AzureFirewallSubnet`, `AzureFirewallManagementSubnet` and a gateway subnet (DESIGN.md section 11, decision 3). The owner adds them before either module is tested. The five later modules need `snet-lira-aci`, `snet-lira-app` and `snet-lira-aks` only for private use; their standalone tests need no subnet.

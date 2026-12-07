@@ -98,6 +98,11 @@ Each service is one module in `infra-modules/` and one ticket in the Liraspaces 
 | 19 | Azure Load Balancer | Spreads TCP/UDP traffic over virtual machines. The Liraspaces apps run on Container Apps and do not need it; the module is there for VM workloads (added 5 Dec 2026) | `load-balancer` | to be assigned |
 | 20 | Azure Firewall | Filters outbound and inbound traffic of the VNet with a firewall policy (network and application rules). Default SKU Basic, the cheapest; Standard and Premium by variable. Not needed by the apps today: the module is there for later hub or egress control (added 7 Dec 2026) | `azure-firewall` | to be assigned |
 | 21 | Application Gateway with WAF | A regional web entry point (WAF_v2) with its own WAF policy (OWASP rule set), listeners, backend pools and routing rules. Separate from Front Door and its `waf-policy` (added 7 Dec 2026) | `application-gateway` | to be assigned |
+| 22 | Container Instances | Runs a container group without a cluster: one-off jobs and small services. Private by default (delegated subnet) (added 7 Dec 2026) | `container-instances` | to be assigned |
+| 23 | Function App | Event-driven code on a Linux App Service plan (default B1). Storage through its managed identity; private by default (added 7 Dec 2026) | `function-app` | to be assigned |
+| 24 | Logic App | A Consumption workflow with HTTP triggers and a managed identity; the steps are added later (added 7 Dec 2026) | `logic-app` | to be assigned |
+| 25 | App Service | A Linux web app (container or language runtime) on its own or a shared plan. Private by default (added 7 Dec 2026) | `app-service` | to be assigned |
+| 26 | AKS | A Kubernetes cluster: Azure CNI overlay, Entra sign-in with Azure RBAC, private API by default, no local accounts. The apps run on Container Apps; the module is there for workloads that need Kubernetes (added 7 Dec 2026) | `aks` | to be assigned |
 
 Outside Azure, and not managed by Terraform: DNS for the site domain, the Google OAuth client, and GitHub.
 
@@ -127,6 +132,7 @@ LiraSpaces-Infra/
 │   └── identity/  key-vault/  container-registry/  postgresql-flexible/  container-apps/  log-analytics/
 │       app-insights/  monitor-diagnostics/  alerts/  communication-services/  front-door/  waf-policy/  load-balancer/
 │       azure-firewall/  application-gateway/
+│       container-instances/  function-app/  logic-app/  app-service/  aks/
 ├── lira-state-bootstrap/                # run once: rg-lira-tfstate-shared-cin, the state account, containers tfstate-bootstrap/-dev/-prod
 │   ├── main.tf  providers.tf  variables.tf  outputs.tf  locals.tf  README.md
 │   └── env/terraform.tfvars
@@ -208,6 +214,11 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 | Front Door origin group, origin, route, security policy | `og`, `origin`, `route`, `secp` | `og-lira-dev-cin`, `origin-lira-web-dev-cin`, `route-lira-dev-cin`, `secp-lira-dev-cin` |
 | Load balancer frontend, backend pool | `fe`, `bep` | `fe-lira-lbweb-dev-cin`, `bep-lira-lbweb-dev-cin` |
 | Azure Firewall, firewall policy | `afw`, `afwp` | `afw-lira-dev-cin`, `afwp-lira-dev-cin` |
+| Container group | `ci` | `ci-lira-jobs-dev-cin` |
+| App Service plan, web app | `asp`, `app` | `asp-lira-web-dev-cin`, `app-lira-web-dev-cin` (the app name is a public host name, so it must be unique in all of Azure) |
+| Function app | `func` | `func-lira-orders-dev-cin` (also a public host name; its plan is `asp-lira-<role>-dev-cin`) |
+| Logic app | `logic` | `logic-lira-orders-dev-cin` |
+| AKS cluster, its node resource group | `aks`, `rg` | `aks-lira-dev-cin`, `rg-lira-aksnodes-dev-cin` (Azure fills the node group) |
 | Firewall public IPs, IP configurations | `pip`, `ipconfig` | `pip-lira-afw-dev-cin`, `pip-lira-afwmgmt-dev-cin`, `ipconfig-lira-afw-dev-cin`, `ipconfig-lira-afwmgmt-dev-cin` |
 | Firewall rule collection group | `rcg` | `rcg-lira-<key>-dev-cin` |
 | Application Gateway, its WAF policy | `agw`, `wafp` | `agw-lira-dev-cin`, `wafp-lira-agw-dev-cin` |
@@ -415,5 +426,5 @@ Order: `lira-state-bootstrap`, then `liraspaces-foundation` for dev. After that 
 
 1. PR checks in GitHub Actions now, or wait for Azure DevOps (section 5).
 2. Separate prod by subscription or only by resource group (ADR-0006 leaves this open). Environments are dev and prod (section 2).
-3. Subnets for the two new modules (7 Dec 2026): Azure Firewall needs `AzureFirewallSubnet` and, on the Basic SKU, `AzureFirewallManagementSubnet` (fixed names, at least /26 each); Application Gateway needs its own subnet (proposed `snet-lira-agw-<env>-cin`). `liraspaces-foundation` does not create them yet. The owner adds them there; the modules only take the subnet ids as variables.
+3. Subnets for the two new modules (7 Dec 2026): Azure Firewall needs `AzureFirewallSubnet` and, on the Basic SKU, `AzureFirewallManagementSubnet` (fixed names, at least /26 each); Application Gateway needs its own subnet (proposed `snet-lira-agw-<env>-cin`). `liraspaces-foundation` does not create them yet. The owner adds them there; the modules only take the subnet ids as variables. The container, web app and function modules need more subnets for private use (7 Dec 2026): `snet-lira-aci-<env>-cin` (delegated to `Microsoft.ContainerInstance/containerGroups`), `snet-lira-app-<env>-cin` (delegated to `Microsoft.Web/serverFarms`, shared by App Service and Function App) and `snet-lira-aks-<env>-cin` (AKS nodes). Their tests run without a subnet (public or network-less settings), so these can wait.
 Decided since: the repository is public on GitHub Free (section 2); Terraform v1.16.7 and azurerm 5.15.0, pinned exactly (confirmed on the registry before the first module). Who owns which task is in the Liraspaces TF space in Lira (LTF tickets).

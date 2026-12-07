@@ -64,6 +64,11 @@ Modules sit beside these layers: they hold no state and no data blocks, and each
 | Front Door origin group, origin, route, security policy | `og`, `origin`, `route`, `secp` | `og-lira-dev-cin`, `origin-lira-web-dev-cin`, `route-lira-dev-cin`, `secp-lira-dev-cin` |
 | Load balancer frontend, backend pool | `fe`, `bep` | `fe-lira-lbweb-dev-cin`, `bep-lira-lbweb-dev-cin` |
 | Azure Firewall, firewall policy | `afw`, `afwp` | `afw-lira-dev-cin`, `afwp-lira-dev-cin` |
+| Container group | `ci` | `ci-lira-jobs-dev-cin` |
+| App Service plan, web app | `asp`, `app` | `asp-lira-web-dev-cin`, `app-lira-web-dev-cin` (the app name is a public host name, so it must be unique in all of Azure) |
+| Function app | `func` | `func-lira-orders-dev-cin` (also a public host name; its plan is `asp-lira-<role>-dev-cin`) |
+| Logic app | `logic` | `logic-lira-orders-dev-cin` |
+| AKS cluster, its node resource group | `aks`, `rg` | `aks-lira-dev-cin`, `rg-lira-aksnodes-dev-cin` (Azure fills the node group) |
 | Firewall public IPs, IP configurations | `pip`, `ipconfig` | `pip-lira-afw-dev-cin`, `pip-lira-afwmgmt-dev-cin`, `ipconfig-lira-afw-dev-cin`, `ipconfig-lira-afwmgmt-dev-cin` |
 | Firewall rule collection group | `rcg` | `rcg-lira-<key>-dev-cin` |
 | Application Gateway, its WAF policy | `agw`, `wafp` | `agw-lira-dev-cin`, `wafp-lira-agw-dev-cin` |
@@ -146,6 +151,11 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 | `load-balancer` | TCP/UDP load balancing for VMs | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `azure-firewall` | Azure Firewall (Basic by default) with policy and rules | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `application-gateway` | Application Gateway WAF_v2 with its WAF policy | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `container-instances` | Container groups, private by default | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `function-app` | Linux function app with a managed identity | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `logic-app` | Consumption logic app with HTTP triggers | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `app-service` | Linux web app and plan, private by default | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `aks` | Kubernetes cluster, private API by default | Varun Tej | to be assigned | Drafted, validated, not applied |
 
 ## Prerequisites
 
@@ -160,7 +170,7 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 | tflint, trivy, checkov, terraform-docs, gitleaks, pre-commit | not recorded yet |
 
 - The subscription id is the variable `subscription_id`, set in every `env/*.tfvars` (an identifier, not a secret).
-- azurerm 5 registers **no** Azure resource providers by itself. A new subscription needs each one registered once by the owner (`az provider register --namespace <name>`) before the first `apply` of that resource type: for example `Microsoft.Storage`, `Microsoft.Network`, `Microsoft.KeyVault`, `Microsoft.ContainerRegistry`, `Microsoft.DBforPostgreSQL`, `Microsoft.App` (Container Apps may also need `Microsoft.ContainerService`), `Microsoft.OperationalInsights`, `Microsoft.Insights`, `Microsoft.ManagedIdentity`, `Microsoft.Compute`, `Microsoft.Communication`, `Microsoft.Cdn`.
+- azurerm 5 registers **no** Azure resource providers by itself. A new subscription needs each one registered once by the owner (`az provider register --namespace <name>`) before the first `apply` of that resource type: for example `Microsoft.Storage`, `Microsoft.Network`, `Microsoft.KeyVault`, `Microsoft.ContainerRegistry`, `Microsoft.DBforPostgreSQL`, `Microsoft.App` (Container Apps may also need `Microsoft.ContainerService`), `Microsoft.OperationalInsights`, `Microsoft.Insights`, `Microsoft.ManagedIdentity`, `Microsoft.Compute`, `Microsoft.Communication`, `Microsoft.Cdn`, and for the modules added on 7 Dec `Microsoft.Web` (App Service, Function App), `Microsoft.ContainerInstance`, `Microsoft.Logic` and `Microsoft.ContainerService` (AKS).
 
 ## Run a module on its own
 
