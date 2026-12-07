@@ -96,6 +96,8 @@ Each service is one module in `infra-modules/` and one ticket in the Liraspaces 
 | 17 | Front Door | TLS and one entry point for the site | `front-door` | to be assigned |
 | 18 | Web application firewall (WAF) policy | The rules Front Door applies to requests | `waf-policy` | to be assigned |
 | 19 | Azure Load Balancer | Spreads TCP/UDP traffic over virtual machines. The Liraspaces apps run on Container Apps and do not need it; the module is there for VM workloads (added 5 Dec 2026) | `load-balancer` | to be assigned |
+| 20 | Azure Firewall | Filters outbound and inbound traffic of the VNet with a firewall policy (network and application rules). Default SKU Basic, the cheapest; Standard and Premium by variable. Not needed by the apps today: the module is there for later hub or egress control (added 7 Dec 2026) | `azure-firewall` | to be assigned |
+| 21 | Application Gateway with WAF | A regional web entry point (WAF_v2) with its own WAF policy (OWASP rule set), listeners, backend pools and routing rules. Separate from Front Door and its `waf-policy` (added 7 Dec 2026) | `application-gateway` | to be assigned |
 
 Outside Azure, and not managed by Terraform: DNS for the site domain, the Google OAuth client, and GitHub.
 
@@ -124,6 +126,7 @@ LiraSpaces-Infra/
 │   ├── storage-account/  private-dns-zone/  private-endpoint/  virtual-machine/
 │   └── identity/  key-vault/  container-registry/  postgresql-flexible/  container-apps/  log-analytics/
 │       app-insights/  monitor-diagnostics/  alerts/  communication-services/  front-door/  waf-policy/  load-balancer/
+│       azure-firewall/  application-gateway/
 ├── lira-state-bootstrap/                # run once: rg-lira-tfstate-shared-cin, the state account, containers tfstate-bootstrap/-dev/-prod
 │   ├── main.tf  providers.tf  variables.tf  outputs.tf  locals.tf  README.md
 │   └── env/terraform.tfvars
@@ -204,6 +207,12 @@ We do not use Terraform CLI workspaces for environments. They share one backend 
 | Communication Services, Email service | `acs`, `email` | `acs-lira-dev-cin`, `email-lira-dev-cin` |
 | Front Door origin group, origin, route, security policy | `og`, `origin`, `route`, `secp` | `og-lira-dev-cin`, `origin-lira-web-dev-cin`, `route-lira-dev-cin`, `secp-lira-dev-cin` |
 | Load balancer frontend, backend pool | `fe`, `bep` | `fe-lira-lbweb-dev-cin`, `bep-lira-lbweb-dev-cin` |
+| Azure Firewall, firewall policy | `afw`, `afwp` | `afw-lira-dev-cin`, `afwp-lira-dev-cin` |
+| Firewall public IPs, IP configurations | `pip`, `ipconfig` | `pip-lira-afw-dev-cin`, `pip-lira-afwmgmt-dev-cin`, `ipconfig-lira-afw-dev-cin`, `ipconfig-lira-afwmgmt-dev-cin` |
+| Firewall rule collection group | `rcg` | `rcg-lira-<key>-dev-cin` |
+| Application Gateway, its WAF policy | `agw`, `wafp` | `agw-lira-dev-cin`, `wafp-lira-agw-dev-cin` |
+| Application Gateway public IP, frontend, gateway IP configuration | `pip`, `fe`, `ipconfig` | `pip-lira-agw-dev-cin`, `fe-lira-agw-dev-cin`, `ipconfig-lira-agw-dev-cin` |
+| Application Gateway parts (key from the caller) | `feport`, `bep`, `bhs`, `probe`, `lis`, `cert`, `rule` | `feport-lira-443-dev-cin`, `bep-lira-web-dev-cin`, `bhs-lira-web-dev-cin`, `probe-lira-web-dev-cin`, `lis-lira-web-dev-cin`, `cert-lira-web-dev-cin`, `rule-lira-web-dev-cin` |
 | VM NIC IP configuration | `ipconfig` | `ipconfig-lira-vmagent-dev-cin` |
 | Container Apps managed resource group (Azure fills it) | `rg` | `rg-lira-caeinfra-dev-cin` |
 | Private DNS zone | (fixed by Azure) | `privatelink.vaultcore.azure.net` |
@@ -406,4 +415,5 @@ Order: `lira-state-bootstrap`, then `liraspaces-foundation` for dev. After that 
 
 1. PR checks in GitHub Actions now, or wait for Azure DevOps (section 5).
 2. Separate prod by subscription or only by resource group (ADR-0006 leaves this open). Environments are dev and prod (section 2).
+3. Subnets for the two new modules (7 Dec 2026): Azure Firewall needs `AzureFirewallSubnet` and, on the Basic SKU, `AzureFirewallManagementSubnet` (fixed names, at least /26 each); Application Gateway needs its own subnet (proposed `snet-lira-agw-<env>-cin`). `liraspaces-foundation` does not create them yet. The owner adds them there; the modules only take the subnet ids as variables.
 Decided since: the repository is public on GitHub Free (section 2); Terraform v1.16.7 and azurerm 5.15.0, pinned exactly (confirmed on the registry before the first module). Who owns which task is in the Liraspaces TF space in Lira (LTF tickets).

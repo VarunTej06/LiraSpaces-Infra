@@ -63,6 +63,12 @@ Modules sit beside these layers: they hold no state and no data blocks, and each
 | Communication Services, Email service | `acs`, `email` | `acs-lira-dev-cin`, `email-lira-dev-cin` |
 | Front Door origin group, origin, route, security policy | `og`, `origin`, `route`, `secp` | `og-lira-dev-cin`, `origin-lira-web-dev-cin`, `route-lira-dev-cin`, `secp-lira-dev-cin` |
 | Load balancer frontend, backend pool | `fe`, `bep` | `fe-lira-lbweb-dev-cin`, `bep-lira-lbweb-dev-cin` |
+| Azure Firewall, firewall policy | `afw`, `afwp` | `afw-lira-dev-cin`, `afwp-lira-dev-cin` |
+| Firewall public IPs, IP configurations | `pip`, `ipconfig` | `pip-lira-afw-dev-cin`, `pip-lira-afwmgmt-dev-cin`, `ipconfig-lira-afw-dev-cin`, `ipconfig-lira-afwmgmt-dev-cin` |
+| Firewall rule collection group | `rcg` | `rcg-lira-<key>-dev-cin` |
+| Application Gateway, its WAF policy | `agw`, `wafp` | `agw-lira-dev-cin`, `wafp-lira-agw-dev-cin` |
+| Application Gateway public IP, frontend, gateway IP configuration | `pip`, `fe`, `ipconfig` | `pip-lira-agw-dev-cin`, `fe-lira-agw-dev-cin`, `ipconfig-lira-agw-dev-cin` |
+| Application Gateway parts (key from the caller) | `feport`, `bep`, `bhs`, `probe`, `lis`, `cert`, `rule` | `feport-lira-443-dev-cin`, `bep-lira-web-dev-cin`, `bhs-lira-web-dev-cin`, `probe-lira-web-dev-cin`, `lis-lira-web-dev-cin`, `cert-lira-web-dev-cin`, `rule-lira-web-dev-cin` |
 | VM NIC IP configuration | `ipconfig` | `ipconfig-lira-vmagent-dev-cin` |
 | Container Apps managed resource group (Azure fills it) | `rg` | `rg-lira-caeinfra-dev-cin` |
 | Private DNS zone | (fixed by Azure) | `privatelink.vaultcore.azure.net` |
@@ -138,6 +144,8 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 | `front-door` | One entry point for the site | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `waf-policy` | Web application firewall rules for Front Door | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `load-balancer` | TCP/UDP load balancing for VMs | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `azure-firewall` | Azure Firewall (Basic by default) with policy and rules | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `application-gateway` | Application Gateway WAF_v2 with its WAF policy | Varun Tej | to be assigned | Drafted, validated, not applied |
 
 ## Prerequisites
 

@@ -7,7 +7,7 @@ Last updated: 6 Dec 2026. Short current state only; history is in [session-log.m
 - Friends: deploy-test and fix all the other modules.
 
 ## Done
-- 20 modules in `infra-modules/` written. `fmt` and `validate` pass. **None has been deployed.** `tflint`, `trivy` and `checkov` have not been run.
+- 22 modules in `infra-modules/` written (`azure-firewall` and `application-gateway` added 7 Dec, written on `main`). `fmt` and `validate` pass. **None has been deployed.** `tflint`, `trivy` and `checkov` have not been run.
 - PR #1 merged into `main`.
 - GitHub: ruleset on `main` created; collaborator invites sent. Merge commits only; head branches deleted by hand.
 - Azure: all 13 resource providers the modules need are registered (checked 5 Dec).
@@ -37,4 +37,5 @@ State bootstrap and foundation not applied (as of 5 Dec). Owner decided: bootstr
 - `app-insights` and `log-analytics` secure defaults may need local auth or public access set in the roots.
 - Some module test values use real dev names: one tester at a time, destroy afterwards.
 - The subscription is a trial with limited time and credit: destroy after each test. Some services may be restricted on it (Front Door possibly; not verified).
-- Lira tickets: update postponed by the owner. Modules without a ticket: network-security-group, communication-services, front-door, waf-policy, load-balancer.
+- Lira tickets: update postponed by the owner. Modules without a ticket: network-security-group, communication-services, front-door, waf-policy, load-balancer, azure-firewall, application-gateway.
+- The foundation has no subnets for the two new modules: `AzureFirewallSubnet`, `AzureFirewallManagementSubnet` and a gateway subnet (DESIGN.md section 11, decision 3). The owner adds them before either module is tested.
