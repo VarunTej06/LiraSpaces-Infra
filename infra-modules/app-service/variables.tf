@@ -76,31 +76,24 @@ variable "service_plan_id" {
 }
 
 variable "sku_name" {
-  description = "Size of the plan this module creates (ignored when service_plan_id is set): F1 (free), B1 to B3, S1 to S3, P0v3 to P3v3, P1mv3 to P5mv3."
+  description = "Size of the plan this module creates (ignored when service_plan_id is set): Premium v3 only (P1v3 to P3v3, P1mv3 to P5mv3). These plans support VNet integration, private endpoints and zone redundancy; Free, Basic and Standard plans are not offered."
   type        = string
-  default     = "B1"
+  default     = "P1v3"
 
   validation {
-    condition     = can(regex("^(F1|B[1-3]|S[1-3]|P[0-3]v3|P[1-5]mv3)$", var.sku_name))
-    error_message = "sku_name must be F1, B1-B3, S1-S3, P0v3-P3v3 or P1mv3-P5mv3."
+    condition     = can(regex("^(P[1-3]v3|P[1-5]mv3)$", var.sku_name))
+    error_message = "sku_name must be P1v3-P3v3 or P1mv3-P5mv3 (Premium v3: the enterprise plans with VNet integration and private endpoints)."
   }
 }
 
 # ---------- Network and access ----------
 
-variable "public_network_access_enabled" {
-  description = "false (default): the app is reachable only through a private endpoint. true: reachable from the internet (use it while testing)."
-  type        = bool
-  default     = false
-}
-
 variable "virtual_network_subnet_id" {
-  description = "Subnet for outbound VNet integration, delegated to Microsoft.Web/serverFarms. Null means no integration. Not available on the F1 plan."
+  description = "Subnet for outbound VNet integration (snet-lira-app-<env>-cin), delegated to Microsoft.Web/serverFarms. Required: the app is private only."
   type        = string
-  default     = null
 
   validation {
-    condition     = var.virtual_network_subnet_id == null ? true : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.virtual_network_subnet_id))
+    condition     = can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.virtual_network_subnet_id))
     error_message = "virtual_network_subnet_id must be a full subnet resource id."
   }
 }

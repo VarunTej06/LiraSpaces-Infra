@@ -1,6 +1,6 @@
 # app-service
 
-Creates a Linux web app on an App Service plan (its own, or one passed in). It runs a container image or a language runtime. Public access is off by default, so a private endpoint is needed to reach it.
+Creates a Linux web app on a Premium v3 App Service plan (its own, or one passed in). It runs a container image or a language runtime. The app is private only: public access is off (not a variable), outbound traffic goes through a VNet integration subnet, and a private endpoint is needed to reach it.
 
 | | |
 |---|---|
@@ -18,7 +18,7 @@ Creates a Linux web app on an App Service plan (its own, or one passed in). It r
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). The test tfvars turn public access on and run a Node runtime on a B1 plan, so no subnet, registry or private endpoint is needed. The app name must be unique in all of Azure: change `role` if it is taken.
+Standalone, from this folder (local state, in `rg-lira-dev-cin`). The test tfvars use a P1v3 plan, a Node runtime and the `snet-lira-app-dev-cin` subnet, which the owner must add to the foundation first (DESIGN.md section 11, decision 3). The app is private, so it answers only inside the VNet or through a private endpoint. The app name must be unique in all of Azure: change `role` if it is taken.
 
 ```bash
 terraform init
@@ -63,9 +63,8 @@ module "web_app" {
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |
 | `service_plan_id` | Existing plan; null creates one | `string` | `null` | no |
-| `sku_name` | `F1`, `B1` to `B3`, `S1` to `S3`, `P0v3` to `P3v3`, `P1mv3` to `P5mv3` | `string` | `B1` | no |
-| `public_network_access_enabled` | `false`: reachable only through a private endpoint | `bool` | `false` | no |
-| `virtual_network_subnet_id` | Outbound VNet integration subnet (delegated to `Microsoft.Web/serverFarms`) | `string` | `null` | no |
+| `sku_name` | `P1v3` to `P3v3`, `P1mv3` to `P5mv3` (Premium v3; Free, Basic and Standard are not offered) | `string` | `P1v3` | no |
+| `virtual_network_subnet_id` | Outbound VNet integration subnet (`snet-lira-app-<env>-cin`, delegated to `Microsoft.Web/serverFarms`) | `string` | none | yes |
 | `identity_ids` | User-assigned identity ids | `list(string)` | `[]` | no |
 | `app_settings` | Plain settings; no secrets (use Key Vault references) | `map(string)` | `{}` | no |
 | `health_check_path` | Health check path, e.g. `/ready` | `string` | `null` | no |
@@ -85,18 +84,18 @@ module "web_app" {
 
 ## Security
 
-- Network exposure: public access off by default; the test tfvars turn it on. Outbound traffic goes through the VNet only when a subnet is given.
+- Network exposure: private only. Public access is always off and all outbound traffic goes through the VNet integration subnet. Reach the app with a private endpoint.
 - Identity and access: no role beyond `Contributor` on `rg-lira-dev-cin` is needed. Pulling an image needs `AcrPull` for the identity.
 - Encryption and TLS: HTTPS only, TLS 1.2, FTPS disabled, FTP and web deploy publishing passwords disabled.
 - Secrets: none in the module. Put secrets in Key Vault and reference them from `app_settings`.
 
 ## Dependencies
 
-`liraspaces-foundation` for the integration subnet (`snet-lira-app`, to be added). For a container: `container-registry` and `identity`. For private access: `private-endpoint` and the `privatelink.azurewebsites.net` zone (not in the foundation yet).
+`liraspaces-foundation` for the integration subnet (`snet-lira-app`, to be added). For a container: `container-registry` and `identity`. For access: `private-endpoint` and the `privatelink.azurewebsites.net` zone (not in the foundation yet).
 
 ## Environment differences
 
-Use a larger `sku_name` and `public_network_access_enabled = false` in prod.
+Use a larger `sku_name` in prod, and a plan with at least two instances for zone redundancy.
 
 ## Tested
 
@@ -104,11 +103,11 @@ Not yet applied.
 
 ## Cost
 
-The plan is charged every hour it exists, whatever the app does; B1 is the cheapest plan that keeps the app loaded. Destroy after the test.
+A Premium v3 plan is charged every hour it exists, whatever the app does, and costs well above a Basic plan. Destroy after the test.
 
 ## Known issues and open questions
 
 - `Microsoft.Web` must be registered before the first apply; it is not on the list checked on 5 Dec.
 - Trial subscriptions often have no quota for App Service plans in a region. The first apply may fail on quota; try another SKU.
-- The module sets `always_on` from the SKU (off for F1). Slots, custom domains, certificates, authentication and backups are not supported.
+- The module always sets `always_on`. Slots, custom domains, certificates, authentication and backups are not supported.
 - Liraspaces runs its apps on Container Apps; this module is for other needs.
