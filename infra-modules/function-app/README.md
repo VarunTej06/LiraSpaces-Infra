@@ -1,6 +1,6 @@
 # function-app
 
-Creates a Linux function app on an App Service plan (its own, or one passed in). The runtime reaches its storage account with the app's managed identity, so the account's shared keys can stay off. Public access is off by default.
+Creates a Linux function app on an Elastic Premium or Premium v3 plan (its own, or one passed in). The runtime reaches its storage account with the app's managed identity, so the account's shared keys can stay off. The app is private only: public access is off (not a variable), outbound traffic goes through a VNet integration subnet, and a private endpoint is needed to reach it.
 
 | | |
 |---|---|
@@ -14,11 +14,11 @@ Creates a Linux function app on an App Service plan (its own, or one passed in).
 | Resource | Name pattern | Notes |
 |---|---|---|
 | `azurerm_linux_function_app.function_app` | `func-lira-<role>-<env>-cin` | HTTPS only, TLS 1.2, FTPS off, publishing passwords off, system-assigned identity; the name is a public host name |
-| `azurerm_service_plan.service_plan` | `asp-lira-<role>-<env>-cin` | Only when `service_plan_id` is null; Linux, B1 by default |
+| `azurerm_service_plan.service_plan` | `asp-lira-<role>-<env>-cin` | Only when `service_plan_id` is null; Linux, EP1 by default |
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). Create a test storage account first (the `storage-account` module). After the apply, give the app's identity (output `principal_id`) the roles `Storage Blob Data Owner`, `Storage Queue Data Contributor` and `Storage Table Data Contributor` on it, or no function will start. The test tfvars turn public access on.
+Create a test storage account first (the `storage-account` module). After the apply, give the app's identity (output `principal_id`) the roles `Storage Blob Data Owner`, `Storage Queue Data Contributor` and `Storage Table Data Contributor` on it, or no function will start. The test tfvars use an EP1 plan and the `snet-lira-app-dev-cin` subnet, which the owner must add to the foundation first (DESIGN.md section 11, decision 3). The app is private, so it answers only inside the VNet or through a private endpoint.
 
 ```bash
 terraform init
@@ -59,9 +59,10 @@ module "function_app" {
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |
 | `service_plan_id` | Existing plan; null creates one | `string` | `null` | no |
-| `sku_name` | `B1` to `B3`, `S1` to `S3`, `P0v3` to `P3v3`, `P1mv3` to `P5mv3` | `string` | `B1` | no |
+| `sku_name` | `EP1` to `EP3` (Elastic Premium) or `P1v3` to `P3v3`, `P1mv3` to `P5mv3` (Premium v3); Consumption, Basic and Standard are not offered | `string` | `EP1` | no |
 | `public_network_access_enabled` | `false`: reachable only through a private endpoint | `bool` | `false` | no |
-| `virtual_network_subnet_id` | Outbound VNet integration subnet (delegated to `Microsoft.Web/serverFarms`) | `string` | `null` | no |
+| `virtual_network_subnet_id` | Outbound VNet integration subnet (`snet-lira-app-<env>-cin`, delegated to `Microsoft.Web/serverFarms`) | `string` | none | yes |
+| `always_on` | Keep the app loaded; `false` on Elastic Premium, `true` on Premium v3 (a precondition checks a plan the module creates) | `bool` | `false` | no |
 | `identity_ids` | Extra user-assigned identity ids | `list(string)` | `[]` | no |
 | `app_settings` | Plain settings; no secrets | `map(string)` | `{}` | no |
 | `health_check_path` | Health check path | `string` | `null` | no |
@@ -85,7 +86,7 @@ module "function_app" {
 
 ## Security
 
-- Network exposure: public access off by default; the test tfvars turn it on.
+- Network exposure: private only. Public access is always off and all outbound traffic goes through the VNet integration subnet. Reach the app with a private endpoint. The storage account should be private too (its own private endpoints); the module does not change it.
 - Identity and access: no role beyond `Contributor` on `rg-lira-dev-cin` to create it. The app's identity needs the three storage roles above; granting them needs Role Based Access Control Administrator.
 - Encryption and TLS: HTTPS only, TLS 1.2, FTPS disabled, publishing passwords disabled.
 - Secrets: a storage key or an Application Insights connection string are sensitive variables set with `TF_VAR_`; neither is an output.
@@ -96,7 +97,7 @@ module "function_app" {
 
 ## Environment differences
 
-Use a larger `sku_name` and `public_network_access_enabled = false` in prod.
+Use a larger `sku_name` in prod, with pre-warmed and minimum instances set on the plan.
 
 ## Tested
 
@@ -104,11 +105,11 @@ Not yet applied.
 
 ## Cost
 
-The plan is charged every hour it exists, whatever the functions do. B1 is the cheapest plan the module allows: the Consumption (Y1) plan is not offered because it cannot use the identity for storage on Linux. Destroy after the test.
+An Elastic Premium plan is charged every hour it exists (at least one instance is always warm), whatever the functions do. The Consumption (Y1) plan is not offered: it has no VNet integration on Linux and cannot use the identity for storage. Destroy after the test.
 
 ## Known issues and open questions
 
 - `Microsoft.Web` must be registered before the first apply; it is not on the list checked on 5 Dec.
 - Reaching storage by identity on a dedicated plan follows the azurerm documentation for `storage_uses_managed_identity`; confirm on the first test that the host starts once the roles exist.
-- Not supported: slots, Flex Consumption, Premium elastic plans, deployment settings, custom domains and authentication.
+- Not supported: slots, Flex Consumption, deployment settings, custom domains and authentication.
 - The app name must be unique in all of Azure.
