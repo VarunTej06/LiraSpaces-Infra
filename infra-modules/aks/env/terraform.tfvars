@@ -4,15 +4,15 @@ subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a 
 environment         = "dev"
 resource_group_name = "rg-lira-dev-cin" # the dev resource group made by the owner
 
-# Test only: a public API (the default is private, reachable from the VNet) and Azure's own network, so
-# no subnet is needed. The caller's address goes in with TF_VAR_authorized_ip_ranges, never in this file.
-private_cluster_enabled = false
-node_subnet_id          = null
+# The API is private, so run terraform (and kubectl) from a machine inside the VNet, such as the agents
+# subnet. The node subnet is NOT in liraspaces-foundation yet (DESIGN.md section 11, decision 3): the
+# owner adds it first.
+node_subnet_id = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Network/virtualNetworks/vnet-lira-dev-cin/subnets/snet-lira-aks-dev-cin"
 
-sku_tier       = "Free"
-node_vm_size   = "Standard_B2s"
-node_min_count = 1
-node_max_count = 1 # one node: the cheapest test
+sku_tier       = "Standard"
+node_vm_size   = "Standard_D4ds_v5"
+node_min_count = 3
+node_max_count = 3 # one node per zone; no autoscaling headroom while testing
 
 tags = {
   Application           = "Lira Spaces"

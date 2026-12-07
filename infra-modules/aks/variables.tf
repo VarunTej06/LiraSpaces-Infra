@@ -66,30 +66,24 @@ variable "kubernetes_version" {
 }
 
 variable "sku_tier" {
-  description = "Free (no uptime guarantee, cheapest), Standard or Premium."
+  description = "Standard (default: financially backed uptime SLA) or Premium (adds long-term support). The Free tier is not offered."
   type        = string
-  default     = "Free"
+  default     = "Standard"
 
   validation {
-    condition     = contains(["Free", "Standard", "Premium"], var.sku_tier)
-    error_message = "sku_tier must be Free, Standard or Premium."
+    condition     = contains(["Standard", "Premium"], var.sku_tier)
+    error_message = "sku_tier must be Standard or Premium."
   }
 }
 
-variable "private_cluster_enabled" {
-  description = "true (default): the Kubernetes API has only a private address, reachable from the VNet (the deployment agent). false: a public API, limited by authorized_ip_ranges (use it while testing)."
-  type        = bool
-  default     = true
-}
-
-variable "authorized_ip_ranges" {
-  description = "Address ranges (CIDR) allowed to reach a public API. Only for private_cluster_enabled = false. Pass your own address with TF_VAR_authorized_ip_ranges; never commit it."
-  type        = list(string)
-  default     = []
+variable "outbound_type" {
+  description = "How nodes reach the internet: loadBalancer (default; the cluster makes a public IP for outbound traffic only) or userDefinedRouting (a route table on the node subnet sends traffic to the firewall; build that first)."
+  type        = string
+  default     = "loadBalancer"
 
   validation {
-    condition     = alltrue([for r in var.authorized_ip_ranges : can(cidrhost(r, 0))])
-    error_message = "Every entry of authorized_ip_ranges must be a CIDR range such as 203.0.113.4/32."
+    condition     = contains(["loadBalancer", "userDefinedRouting"], var.outbound_type)
+    error_message = "outbound_type must be loadBalancer or userDefinedRouting."
   }
 }
 
@@ -118,31 +112,30 @@ variable "log_analytics_workspace_id" {
 # ---------- Nodes and network ----------
 
 variable "node_subnet_id" {
-  description = "Subnet for the nodes (made by the foundation). Null lets Azure create its own network inside the node resource group, which suits a test only."
+  description = "Subnet for the nodes (snet-lira-aks-<env>-cin, made by the foundation). Required: the cluster is private only."
   type        = string
-  default     = null
 
   validation {
-    condition     = var.node_subnet_id == null ? true : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.node_subnet_id))
+    condition     = can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.node_subnet_id))
     error_message = "node_subnet_id must be a full subnet resource id."
   }
 }
 
 variable "node_vm_size" {
-  description = "Size of each node. The default is small and cheap (2 cores, 4 GB); check that your subscription has quota for it in Central India."
+  description = "Size of each node. The default has 4 cores and 16 GB; check that your subscription has quota for it in Central India. Burstable B-series sizes are not accepted."
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_D4ds_v5"
 
   validation {
-    condition     = can(regex("^Standard_[A-Za-z0-9_]+$", var.node_vm_size))
-    error_message = "node_vm_size must look like Standard_B2s."
+    condition     = can(regex("^Standard_(D|E|F)[0-9]+[a-z]*_v[0-9]$", var.node_vm_size))
+    error_message = "node_vm_size must be a general-purpose or memory/compute D, E or F size such as Standard_D4ds_v5."
   }
 }
 
 variable "node_min_count" {
-  description = "Fewest nodes in the system pool."
+  description = "Fewest nodes in the system pool. The default 3 gives one node per zone."
   type        = number
-  default     = 1
+  default     = 3
 
   validation {
     condition     = var.node_min_count >= 1 && var.node_min_count <= 100 && floor(var.node_min_count) == var.node_min_count
@@ -153,7 +146,7 @@ variable "node_min_count" {
 variable "node_max_count" {
   description = "Most nodes in the system pool."
   type        = number
-  default     = 3
+  default     = 5
 
   validation {
     condition     = var.node_max_count >= 1 && var.node_max_count <= 100 && floor(var.node_max_count) == var.node_max_count
@@ -162,9 +155,9 @@ variable "node_max_count" {
 }
 
 variable "zones" {
-  description = "Availability zones for the nodes, e.g. [\"1\", \"2\", \"3\"]. Empty (default) means no zone is set."
+  description = "Availability zones for the nodes. Default spreads them over all three zones of Central India."
   type        = list(string)
-  default     = []
+  default     = ["1", "2", "3"]
 
   validation {
     condition     = alltrue([for z in var.zones : contains(["1", "2", "3"], z)])

@@ -10,12 +10,13 @@ resource "azurerm_kubernetes_cluster" "kubernetes_cluster" {
   tags                = local.tags
 
   # Secure defaults: private API, no local admin accounts, Entra sign-in with Azure RBAC.
-  private_cluster_enabled           = var.private_cluster_enabled
-  local_account_disabled            = true
-  role_based_access_control_enabled = true
-  oidc_issuer_enabled               = true # lets pods use workload identity instead of passwords
-  workload_identity_enabled         = true
-  automatic_upgrade_channel         = "patch"
+  private_cluster_enabled             = true # private only: the API has no public address
+  private_cluster_public_fqdn_enabled = false
+  local_account_disabled              = true
+  role_based_access_control_enabled   = true
+  oidc_issuer_enabled                 = true # lets pods use workload identity instead of passwords
+  workload_identity_enabled           = true
+  automatic_upgrade_channel           = "patch"
 
   # The cluster's own identity (used to manage Azure resources for the cluster).
   identity {
@@ -49,6 +50,7 @@ resource "azurerm_kubernetes_cluster" "kubernetes_cluster" {
     network_plugin_mode = "overlay"
     network_policy      = "azure"
     load_balancer_sku   = "standard"
+    outbound_type       = var.outbound_type
     pod_cidr            = var.pod_cidr
     service_cidr        = var.service_cidr
     dns_service_ip      = local.dns_service_ip
@@ -57,15 +59,6 @@ resource "azurerm_kubernetes_cluster" "kubernetes_cluster" {
   # azurerm 5 requires this block. Manual means the node pool above is the only one Azure manages (no automatic node provisioning).
   node_provisioning_profile {
     mode = "Manual"
-  }
-
-  # Only for a public API: limit who may reach it.
-  dynamic "api_server_access_profile" {
-    for_each = length(var.authorized_ip_ranges) > 0 ? [1] : []
-
-    content {
-      authorized_ip_ranges = var.authorized_ip_ranges
-    }
   }
 
   # Container monitoring, only when a workspace is given.
@@ -82,11 +75,6 @@ resource "azurerm_kubernetes_cluster" "kubernetes_cluster" {
     precondition {
       condition     = var.node_min_count <= var.node_max_count
       error_message = "node_min_count must not be larger than node_max_count."
-    }
-
-    precondition {
-      condition     = var.private_cluster_enabled ? length(var.authorized_ip_ranges) == 0 : true
-      error_message = "authorized_ip_ranges is only for a public API (private_cluster_enabled = false)."
     }
 
     precondition {
