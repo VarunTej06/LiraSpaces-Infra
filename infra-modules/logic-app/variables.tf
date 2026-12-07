@@ -62,65 +62,97 @@ variable "resource_group_name" {
   }
 }
 
+# ---------- Hosting plan ----------
+
+variable "service_plan_id" {
+  description = "Id of an existing Workflow Standard plan (WS1 to WS3) to host the logic app. Null (default) creates a plan for this app."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.service_plan_id == null ? true : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Web/serverfarms/[^/]+$", var.service_plan_id))
+    error_message = "service_plan_id must be a full App Service plan resource id."
+  }
+}
+
+variable "sku_name" {
+  description = "Size of the plan this module creates (ignored when service_plan_id is set): WS1, WS2 or WS3 (Workflow Standard). It supports VNet integration and private endpoints; the Consumption logic app does not, so it is not offered."
+  type        = string
+  default     = "WS1"
+
+  validation {
+    condition     = contains(["WS1", "WS2", "WS3"], var.sku_name)
+    error_message = "sku_name must be WS1, WS2 or WS3."
+  }
+}
+
+# ---------- Network and access ----------
+
+variable "virtual_network_subnet_id" {
+  description = "Subnet for outbound VNet integration (snet-lira-app-<env>-cin), delegated to Microsoft.Web/serverFarms. Required: the logic app is private only. Reach it through a private endpoint."
+  type        = string
+
+  validation {
+    condition     = can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.virtual_network_subnet_id))
+    error_message = "virtual_network_subnet_id must be a full subnet resource id."
+  }
+}
+
+# ---------- Storage ----------
+
+variable "storage_account_name" {
+  description = "Name of the existing storage account that holds the workflow state (made by the storage-account module; a separate account from the ticket attachments is advised). Logic App Standard cannot use an identity for it, so it needs shared keys on this account."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9]{3,24}$", var.storage_account_name))
+    error_message = "storage_account_name must be 3 to 24 lowercase letters or digits."
+  }
+}
+
+variable "storage_key_vault_secret_id" {
+  description = "Id of the Key Vault secret that holds the storage account key (preferred). The logic app's identity reads it, so key_vault_reference_identity_id or the system identity needs the Key Vault Secrets User role."
+  type        = string
+  default     = null
+}
+
+variable "storage_account_access_key" {
+  description = "Key of the storage account, when no Key Vault secret is given. Set only with TF_VAR_storage_account_access_key; never commit it."
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "storage_account_share_name" {
+  description = "Name of the file share for the workflow files. Null (default) lets Azure create one."
+  type        = string
+  default     = null
+}
+
 # ---------- Workflow ----------
 
 variable "enabled" {
-  description = "false creates the workflow switched off."
+  description = "false creates the logic app switched off."
   type        = bool
   default     = true
 }
 
-variable "http_triggers" {
-  description = <<-EOT
-    HTTP request triggers (the web addresses that start the workflow), keyed by name (letters, digits, hyphens).
-    schema: JSON text describing the request body, e.g. "{\"type\":\"object\",\"properties\":{}}".
-    method: GET, POST, PUT, PATCH or DELETE (default POST). relative_path: optional path such as "orders/{id}".
-    The callback address carries a secret key: this module never outputs it. Read it in the portal when needed.
-  EOT
-  type = map(object({
-    schema        = string
-    method        = optional(string, "POST")
-    relative_path = optional(string)
-  }))
-  default = {}
-
-  validation {
-    condition     = alltrue([for name in keys(var.http_triggers) : can(regex("^[A-Za-z0-9-]{1,80}$", name))])
-    error_message = "Trigger names must be 1 to 80 letters, digits or hyphens."
-  }
-
-  validation {
-    condition     = alltrue([for t in values(var.http_triggers) : can(jsondecode(t.schema))])
-    error_message = "Each trigger schema must be valid JSON text."
-  }
-
-  validation {
-    condition     = alltrue([for t in values(var.http_triggers) : contains(["GET", "POST", "PUT", "PATCH", "DELETE"], t.method)])
-    error_message = "A trigger method must be GET, POST, PUT, PATCH or DELETE."
-  }
-}
-
-variable "allowed_caller_ip_address_ranges" {
-  description = "Address ranges (CIDR) allowed to call the HTTP triggers. Empty (default) allows any caller that has the secret callback address; set it for anything real."
-  type        = list(string)
-  default     = []
-
-  validation {
-    condition     = alltrue([for r in var.allowed_caller_ip_address_ranges : can(cidrhost(r, 0))])
-    error_message = "Every entry of allowed_caller_ip_address_ranges must be a CIDR range such as 10.10.0.0/24."
-  }
+variable "app_settings" {
+  description = "Plain app settings. No secrets here: use a Key Vault reference (@Microsoft.KeyVault(...))."
+  type        = map(string)
+  default     = {}
 }
 
 # ---------- Identity ----------
 
 variable "system_assigned_identity" {
-  description = "true (default): the workflow gets its own managed identity, to call Azure services without a password."
+  description = "true (default): the logic app gets its own managed identity, to call Azure services without a password."
   type        = bool
   default     = true
 }
 
 variable "identity_ids" {
-  description = "Ids of user-assigned managed identities for the workflow (made by the identity module)."
+  description = "Ids of user-assigned managed identities for the logic app (made by the identity module)."
   type        = list(string)
   default     = []
 }
