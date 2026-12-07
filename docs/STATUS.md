@@ -1,12 +1,13 @@
 # Status
 
-Last updated: 6 Dec 2026. Short current state only; history is in [session-log.md](session-log.md), decisions in [DESIGN.md](../DESIGN.md).
+Last updated: 8 Dec 2026. Short current state only; history is in [session-log.md](session-log.md), decisions in [DESIGN.md](../DESIGN.md).
 
 ## Who does what
 - Owner: applies the bootstrap (and foundation), tests at most a few other modules, reviews every friend's PR with an AI assistant (see `AGENTS.md`, "Reviewing a friend's PR").
 - Friends: deploy-test and fix all the other modules.
 
 ## Done
+- 8 Dec: owner decided enterprise plans and private resources only (DESIGN.md rule 27). Changed azure-firewall (Premium), app-service (P1v3), function-app (EP1), logic-app (rewritten as Logic App Standard), container-instances and aks (private only, Standard tier, three zones). Not committed yet. These are far more expensive: the trial credit lasts only a few hours of testing.
 - 27 modules in `infra-modules/` written (`azure-firewall`, `application-gateway`, `container-instances`, `function-app`, `logic-app`, `app-service` and `aks` added 7 Dec, committed straight to `main` with the owner's bypass). `fmt` and `validate` pass. **None has been deployed.** `tflint`, `trivy` and `checkov` have not been run.
 - PR #1 merged into `main`.
 - GitHub: ruleset on `main` created; collaborator invites sent. Merge commits only; head branches deleted by hand.
@@ -38,4 +39,4 @@ State bootstrap and foundation not applied (as of 5 Dec). Owner decided: bootstr
 - Some module test values use real dev names: one tester at a time, destroy afterwards.
 - The subscription is a trial with limited time and credit: destroy after each test. Some services may be restricted on it (Front Door possibly; not verified).
 - Lira tickets: update postponed by the owner. Modules without a ticket: network-security-group, communication-services, front-door, waf-policy, load-balancer, azure-firewall, application-gateway, container-instances, function-app, logic-app, app-service, aks.
-- The foundation has no subnets for the two new modules: `AzureFirewallSubnet`, `AzureFirewallManagementSubnet` and a gateway subnet (DESIGN.md section 11, decision 3). The owner adds them before either module is tested. The five later modules need `snet-lira-aci`, `snet-lira-app` and `snet-lira-aks` only for private use; their standalone tests need no subnet.
+- The foundation has no subnets for the two new modules: `AzureFirewallSubnet`, `AzureFirewallManagementSubnet` and a gateway subnet (DESIGN.md section 11, decision 3). The owner adds them before either module is tested. The five later modules need `snet-lira-aci`, `snet-lira-app` (shared with the logic app) and `snet-lira-aks`, and the tests of all seven need them first: since 8 Dec the modules are private only on enterprise plans (DESIGN.md rule 27), so none can be tested without its subnet.
