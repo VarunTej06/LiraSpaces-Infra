@@ -93,6 +93,7 @@ It is committed, so it holds **names and ids only, no secrets**. Use the dev val
 | Subnet `cae` | `snet-lira-cae-dev-cin` / *id from the owner* |
 | Subnet `vm` | `snet-lira-vm-dev-cin` / *id from the owner* |
 | Subnet `agents` | `snet-lira-agents-dev-cin` / *id from the owner* |
+| Subnets `agw`, `aci`, `app`, `func`, `aks` | `snet-lira-<name>-dev-cin` / *ids from the owner*; `AzureFirewallSubnet` for the firewall |
 | Private DNS zone ids | *the owner fills these once the zones exist* |
 
 If you create something that needs a test target (for example a private endpoint needs a storage account), create the target yourself with your own test resource and destroy it afterwards.

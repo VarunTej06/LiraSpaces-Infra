@@ -36,7 +36,7 @@ Modules sit beside these layers: they hold no state and no data blocks, and each
 |---|---|---|
 | Resource group | `rg` | `rg-lira-dev-cin`; state: `rg-lira-tfstate-shared-cin` |
 | Virtual network | `vnet` | `vnet-lira-dev-cin` |
-| Subnet | `snet` | `snet-lira-pe-dev-cin`, `snet-lira-cae-dev-cin`, `snet-lira-vm-dev-cin`, `snet-lira-agents-dev-cin` |
+| Subnet | `snet` | `snet-lira-pe-dev-cin`, `snet-lira-cae-dev-cin`, `snet-lira-vm-dev-cin`, `snet-lira-agents-dev-cin`, `snet-lira-agw-dev-cin`, `snet-lira-aci-dev-cin`, `snet-lira-app-dev-cin`, `snet-lira-func-dev-cin`, `snet-lira-aks-dev-cin` (and `AzureFirewallSubnet`, the fixed name) |
 | Network security group | `nsg` | `nsg-lira-pe-dev-cin`, `nsg-lira-cae-dev-cin`, `nsg-lira-vm-dev-cin`, `nsg-lira-agents-dev-cin` |
 | Storage account | `sa` | `saliraattachdevcin`; state: `saliratfstatesharedcin` |
 | Blob container | (plain) | `attachments`; state: `tfstate-bootstrap`, `tfstate-dev`, `tfstate-prod` |
@@ -151,11 +151,13 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 | `load-balancer` | TCP/UDP load balancing for VMs | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `azure-firewall` | Azure Firewall (Premium by default) with policy and rules | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `application-gateway` | Application Gateway WAF_v2 with its WAF policy | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `container-instances` | Container groups, private address only | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `function-app` | Linux function app on Elastic Premium, private only | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `logic-app` | Logic App Standard on a Workflow Standard plan, private only | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `app-service` | Linux web app on a Premium v3 plan, private only | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `aks` | Kubernetes cluster (Standard tier, three zones), private API only | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `container-instances` | Container groups, private address by default | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `function-app` | Linux function app, private by default; plan by `sku_name`: Elastic Premium, Premium v3 or Flex Consumption (`FC1`) | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `logic-app` | Logic App Standard on a Workflow Standard plan, private by default | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `app-service` | Linux web app on a Premium v3 plan, private by default | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `aks` | Kubernetes cluster (Standard tier, three zones), private API by default | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `defender-storage` | Defender for Storage malware scanning on one storage account | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `event-grid` | Event Grid topic, scan-result queue and dead-letter | Varun Tej | to be assigned | Drafted, validated, not applied |
 
 ## Prerequisites
 
