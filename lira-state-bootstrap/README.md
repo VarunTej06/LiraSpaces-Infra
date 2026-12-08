@@ -26,11 +26,21 @@ The account is Entra-only (no shared keys), TLS 1.2, versioning on, soft delete 
 | Name | Description | Default |
 |---|---|---|
 | `allowed_ip_addresses` | Public IPs allowed through the firewall (`TF_VAR_allowed_ip_addresses`) | none (required) |
-| `state_containers` | Containers to create | `tfstate-bootstrap`, `tfstate-dev`, `tfstate-prod` |
-| `replication_type` | Replication | `LRS` |
+| `environment` | `dev`, `prod` or `shared` (this root: `shared`); used for the group, the account and the tag | in `env/terraform.tfvars` |
+| `role` | Role word in the names (1-12 lowercase letters or digits), e.g. `tfstate`; one value for the group and the account | in `env/terraform.tfvars` |
+| `terraform_root` | `TerraformRoot` tag: `lira-state-bootstrap` | in `env/terraform.tfvars` |
+| `data_classification` | `Public`, `Internal` or `Confidential` | in `env/terraform.tfvars` |
+| `resource_group_lock_enabled` | Lock on the state group: `true` or `false` (`false` while testing) | in `env/terraform.tfvars` |
+| `lock_level` | `CanNotDelete` or `ReadOnly` | in `env/terraform.tfvars` |
+| `state_containers` | Containers to create (one per state owner) | in `env/terraform.tfvars` |
+| `replication_type` | `LRS`, `ZRS`, `GRS` or `RAGRS` | in `env/terraform.tfvars` |
+| `versioning_enabled` | Keep old blob versions: `true` or `false` | in `env/terraform.tfvars` |
+| `soft_delete_days` | 1 to 365 | in `env/terraform.tfvars` |
+| `public_network_access` | `Enabled` (firewall still denies all but the allowed IPs) or `Disabled` | in `env/terraform.tfvars` |
+| `shared_access_key_enabled` | `false` (Entra ID only) or `true` | in `env/terraform.tfvars` |
+| `owner_role_definition_name` | `Storage Blob Data Contributor` or `Storage Blob Data Owner` | in `env/terraform.tfvars` |
 | `location`, `location_short` | Only `centralindia`, `cin` | defaults |
 | `subscription_id` | Subscription id (not a secret) | in `env/terraform.tfvars` |
-| `resource_group_lock_enabled` | Lock on the state group; `false` while testing | in `env/terraform.tfvars` |
 | `tags` | Base tags: Application, Owner, CostCenter, CostCenterEnvironment, ManagedBy, Repository, Purpose, BusinessContact, SupportContact, Criticality | in `env/terraform.tfvars` |
 
 ## Outputs
