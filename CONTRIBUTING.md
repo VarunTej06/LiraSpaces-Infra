@@ -51,7 +51,7 @@ Team documents (the GitHub guide, the Azure access guide, the portal sign-in gui
 
 ## 3. The module folder
 
-Each `infra-modules/<module>/` already has **exactly** these files (a new module copies the shape from `infra-modules/storage-account/`):
+Each `infra-modules/<module>/` already has **exactly** these files (a new module copies the shape from `infra-modules/key-vault/`; `resource-group`, `virtual-network`, `network-security-group` and `storage-account` have no provider block and are not tested on their own):
 
 | File | Holds |
 |---|---|
@@ -96,7 +96,7 @@ It is committed, so it holds **names and ids only, no secrets**. Use the dev val
 | Subnets `agw`, `aci`, `app`, `func`, `aks` | `snet-lira-<name>-dev-cin` / *ids from the owner*; `AzureFirewallSubnet` for the firewall |
 | Private DNS zone ids | *the owner fills these once the zones exist* |
 
-If you create something that needs a test target (for example a private endpoint needs a storage account), create the target yourself with your own test resource and destroy it afterwards.
+If you create something that needs a test target (for example a private endpoint needs a storage account), create the target yourself (by hand in the portal or with the `az` CLI, because `storage-account`, `resource-group`, `virtual-network` and `network-security-group` cannot be run on their own) and destroy it afterwards.
 
 ## 6. Test in `rg-lira-dev-cin`
 
@@ -114,6 +114,14 @@ terraform apply -var-file=env/terraform.tfvars
 2. After `apply`, open the Azure portal and check the resource: name, tags, settings, network access.
 3. Run `terraform destroy -var-file=env/terraform.tfvars`.
 4. A **Key Vault** keeps its name reserved after deletion. After `destroy`, purge it: `az keyvault purge --name <name>` (the provider does this when purge protection is off, but check the portal).
+
+Testing rules while several people test at once:
+- Tell the owner which module you test. Run `function-app`, `logic-app` and `app-service` one at a time (they share the subnet `snet-lira-app`: one plan per subnet).
+- Give your test a different `role` value than other testers (names such as storage accounts and app hosts must be unique in Azure).
+- `storage-account`, `resource-group`, `virtual-network` and `network-security-group` are used from a root and cannot be tested alone.
+- Private resources cannot be reached from your laptop; tests with public access on check only that the resource is created and configured.
+- Premium plans (function-app EP1, logic-app WS1, app-service P1v3), AKS and the firewall bill by the hour: destroy straight after the test.
+- Never touch `lira-state-bootstrap`, `liraspaces-foundation`, `liraspaces-dev` or `rg-lira-sub-cost-cin`.
 
 Never create a resource group, VNet, subnet or private DNS zone. Never change or delete a resource you did not create. If a plan wants to touch something that is not yours, stop and ask the owner.
 

@@ -57,7 +57,7 @@ Region: centralindia (short cin). Confirm Container Apps and PostgreSQL Flexible
    rg-lira-<env>-cin, vnet-lira-<env>-cin and the subnets snet-lira-pe-<env>-cin, -cae- (delegated to
    Microsoft.App/environments), -vm-, -agents- for each environment. Address spaces dev 10.10.0.0/16, prod 10.30.0.0/16
    (10.0.0.0/16 reserved for a hub); propose subnet CIDRs after checking Azure's minimum sizes. backend.tf leaves out
-   container_name (given at init); a check block compares var.environment with the resource group name.
+   container_name (given at init); a terraform_data marker with a postcondition makes plan fail when the state belongs to another environment than var.environment.
    Outputs: resource group name, VNet name and id, subnet ids keyed by subnet role (pe, cae, vm, agents).
 9. liraspaces-dev/ (added later in the same session, at the owner's request): the files in DESIGN.md section 2, a
    backend.tf with every value (container tfstate-dev, key liraspaces.tfstate), data.tf with only the resource group data block

@@ -26,7 +26,7 @@ LiraSpaces-Infra/
 2. **Foundation** (`liraspaces-foundation`): per environment, the resource group, the VNet and the subnets. One set of code; the environment is chosen by the `-var-file` and the backend container.
 3. **Environments** (`liraspaces-dev` now; `-prod` to come): separate folders that read the foundation with data blocks and call the service modules. Each has its own state.
 
-Modules sit beside these layers: they hold no state and no data blocks, and each can be run on its own for testing.
+Modules sit beside these layers: they hold no state and no data blocks, and each can be run on its own for testing (except the four root-only modules named under "Run a module on its own").
 
 ## Naming convention
 
@@ -176,7 +176,7 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 
 ## Run a module on its own
 
-Every module has a provider block, so it runs from its own folder with local state (git-ignored):
+Every module has a provider block, so it runs from its own folder with local state (git-ignored), except `resource-group`, `virtual-network`, `network-security-group` and `storage-account` (no provider block, used from a root only):
 
 ```
 cd infra-modules/<module>

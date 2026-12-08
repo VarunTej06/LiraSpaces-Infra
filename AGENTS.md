@@ -35,7 +35,7 @@ Any change to a rule, name, structure, version or step is made in `DESIGN.md` **
 
 ## Structure
 
-- `infra-modules/<module>/` holds `main.tf`, `providers.tf`, `variables.tf`, `outputs.tf`, `locals.tf`, `README.md` and `env/terraform.tfvars`. Every module runs on its own from its folder (a provider block lives in `providers.tf`; no backend block).
+- `infra-modules/<module>/` holds `main.tf`, `providers.tf`, `variables.tf`, `outputs.tf`, `locals.tf`, `README.md` and `env/terraform.tfvars`. Every module runs on its own from its folder (a provider block lives in `providers.tf`; no backend block), except `resource-group`, `virtual-network`, `network-security-group` and `storage-account`, which have no provider block and no `subscription_id` variable: they are used from a root only (DESIGN.md section 3, decided 8 Dec 2026).
 - `lira-state-bootstrap` creates only the state resource group, the storage account and its containers, plus the owner's data-plane role on that account.
 - `liraspaces-foundation` creates each environment's resource group, VNet and subnets: one code set, `env/dev.tfvars`, `prod.tfvars`, and a backend with `container_name` given at `init`.
 - `liraspaces-dev` and `-prod` are separate folders with their own code, calling the modules. There is no QA environment.
@@ -79,7 +79,7 @@ The owner reviews every PR with an AI assistant. Friends test and fix most modul
 - Friends test only in `rg-lira-dev-cin` with local state, then destroy. They never create resource groups, VNets, subnets or DNS zones, and never touch resources they did not create, the state group, the cost group or the budget. Their Azure access is subscription-wide, so this is an agreement, not something Azure enforces.
 - Before every PR: `terraform fmt -recursive -check`, then `terraform init -backend=false` and `terraform validate` in every module and root. When installed: `tflint`, `trivy config .`, `checkov -d .`, `terraform-docs`, `gitleaks detect`.
 - Do not run `terraform apply`, and do not commit or push, unless the owner asks in that session. Ask before installing any tool.
-- A module call is removed by `terraform destroy -target=module.<name>` first, then deleting the block (a module with its own provider block cannot use `count`, `for_each` or `depends_on` on its call). Until then each module call has a commented `# depends_on = [...]`; uncomment them when the provider blocks are gone. Plain resources already use an active `depends_on`. It always goes in the calling root, never inside the module's own `main.tf` for a module call.
+- A module call is removed by `terraform destroy -target=module.<name>` first, then deleting the block (a module with its own provider block cannot use `count`, `for_each` or `depends_on` on its call). The module calls of the four modules above already have an active `depends_on` in the roots; every other module call keeps a commented `# depends_on = [...]` until its provider block is removed. Plain resources already use an active `depends_on`. It always goes in the calling root, never inside the module's own `main.tf` for a module call, and it is the first attribute of the module block, above `source`.
 
 ## More
 
