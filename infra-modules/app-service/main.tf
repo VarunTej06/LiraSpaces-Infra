@@ -23,8 +23,8 @@ resource "azurerm_linux_web_app" "web_app" {
   service_plan_id     = local.service_plan_id
   tags                = local.tags
 
-  https_only                    = true  # HTTP is redirected to HTTPS
-  public_network_access_enabled = false # private only: reach the app through a private endpoint
+  https_only                    = true                              # HTTP is redirected to HTTPS
+  public_network_access_enabled = var.public_network_access_enabled # false (default): reach the app through a private endpoint
   virtual_network_subnet_id     = var.virtual_network_subnet_id
   client_affinity_enabled       = false
   app_settings                  = var.app_settings
@@ -50,7 +50,7 @@ resource "azurerm_linux_web_app" "web_app" {
     minimum_tls_version                           = "1.2"
     scm_minimum_tls_version                       = "1.2"
     health_check_path                             = var.health_check_path
-    vnet_route_all_enabled                        = true # all outbound traffic goes through the VNet
+    vnet_route_all_enabled                        = var.virtual_network_subnet_id != null # outbound traffic goes through the VNet when integrated
     container_registry_use_managed_identity       = var.container_registry_identity_client_id != null
     container_registry_managed_identity_client_id = var.container_registry_identity_client_id
 
@@ -64,6 +64,11 @@ resource "azurerm_linux_web_app" "web_app" {
   }
 
   lifecycle {
+    precondition {
+      condition     = var.public_network_access_enabled || var.virtual_network_subnet_id != null
+      error_message = "A private app needs virtual_network_subnet_id."
+    }
+
     precondition {
       condition     = var.service_plan_id != null || length(azurerm_service_plan.service_plan) == 1
       error_message = "The app needs a plan: pass service_plan_id or let the module create one."

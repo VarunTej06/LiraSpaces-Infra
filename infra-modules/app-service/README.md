@@ -1,6 +1,6 @@
 # app-service
 
-Creates a Linux web app on a Premium v3 App Service plan (its own, or one passed in). It runs a container image or a language runtime. The app is private only: public access is off (not a variable), outbound traffic goes through a VNet integration subnet, and a private endpoint is needed to reach it.
+Creates a Linux web app on a Premium v3 App Service plan (its own, or one passed in). It runs a container image or a language runtime. The app is private by default: public access is off, outbound traffic goes through a VNet integration subnet, and a private endpoint is needed to reach it. For module tests only, `public_network_access_enabled = true` opens it to the internet without any subnet; production never sets it (DESIGN.md rule 27).
 
 | | |
 |---|---|
@@ -18,7 +18,7 @@ Creates a Linux web app on a Premium v3 App Service plan (its own, or one passed
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). The test tfvars use a P1v3 plan, a Node runtime and the `snet-lira-app-dev-cin` subnet, which the owner must add to the foundation first (DESIGN.md section 11, decision 3). The app is private, so it answers only inside the VNet or through a private endpoint. The app name must be unique in all of Azure: change `role` if it is taken.
+Standalone, from this folder (local state, in `rg-lira-dev-cin`). The test tfvars use a P1v3 plan, a Node runtime and `public_network_access_enabled = true` (test only; the default is private), so no subnet is needed and the app answers from the internet. For a private test or real use, remove that line and set `virtual_network_subnet_id` to `snet-lira-app-<env>-cin` from the foundation; the app then answers only inside the VNet or through a private endpoint. The app name must be unique in all of Azure: change `role` if it is taken.
 
 ```bash
 terraform init
@@ -64,7 +64,8 @@ module "web_app" {
 | `resource_group_name` | Existing resource group | `string` | none | yes |
 | `service_plan_id` | Existing plan; null creates one | `string` | `null` | no |
 | `sku_name` | `P1v3` to `P3v3`, `P1mv3` to `P5mv3` (Premium v3; Free, Basic and Standard are not offered) | `string` | `P1v3` | no |
-| `virtual_network_subnet_id` | Outbound VNet integration subnet (`snet-lira-app-<env>-cin`, delegated to `Microsoft.Web/serverFarms`) | `string` | none | yes |
+| `public_network_access_enabled` | TEST ONLY: reachable from the internet when true; off in prod | `bool` | `false` | no |
+| `virtual_network_subnet_id` | Outbound VNet integration subnet (`snet-lira-app-<env>-cin`, delegated to `Microsoft.Web/serverFarms`); required while public access is off | `string` | `null` | no (yes when private) |
 | `identity_ids` | User-assigned identity ids | `list(string)` | `[]` | no |
 | `app_settings` | Plain settings; no secrets (use Key Vault references) | `map(string)` | `{}` | no |
 | `health_check_path` | Health check path, e.g. `/ready` | `string` | `null` | no |
@@ -84,7 +85,7 @@ module "web_app" {
 
 ## Security
 
-- Network exposure: private only. Public access is always off and all outbound traffic goes through the VNet integration subnet. Reach the app with a private endpoint.
+- Network exposure: private by default. Public access is off and, with a subnet, all outbound traffic goes through the VNet integration subnet; reach the app with a private endpoint. `public_network_access_enabled = true` is for module tests only and is never set in prod. A precondition fails the plan when the app is private and has no subnet.
 - Identity and access: no role beyond `Contributor` on `rg-lira-dev-cin` is needed. Pulling an image needs `AcrPull` for the identity.
 - Encryption and TLS: HTTPS only, TLS 1.2, FTPS disabled, FTP and web deploy publishing passwords disabled.
 - Secrets: none in the module. Put secrets in Key Vault and reference them from `app_settings`.
@@ -110,4 +111,5 @@ A Premium v3 plan is charged every hour it exists, whatever the app does, and co
 - `Microsoft.Web` must be registered before the first apply; it is not on the list checked on 5 Dec.
 - Trial subscriptions often have no quota for App Service plans in a region. The first apply may fail on quota; try another SKU.
 - The module always sets `always_on`. Slots, custom domains, certificates, authentication and backups are not supported.
+- A test with `public_network_access_enabled = true` exposes the app to the internet; destroy it after the test.
 - Liraspaces runs its apps on Container Apps; this module is for other needs.

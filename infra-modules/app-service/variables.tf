@@ -88,12 +88,19 @@ variable "sku_name" {
 
 # ---------- Network and access ----------
 
+variable "public_network_access_enabled" {
+  description = "TEST ONLY. When true the app is reachable from the internet. Keep false (the default, private) everywhere except a module test; never true in prod. Until the later rework this lets friends test from a laptop without the foundation subnets."
+  type        = bool
+  default     = false
+}
+
 variable "virtual_network_subnet_id" {
-  description = "Subnet for outbound VNet integration (snet-lira-app-<env>-cin), delegated to Microsoft.Web/serverFarms. Required: the app is private only."
+  description = "Subnet for outbound VNet integration (snet-lira-app-<env>-cin), delegated to Microsoft.Web/serverFarms. Required while public_network_access_enabled is false; null (default) means no integration, for a standalone test only."
   type        = string
+  default     = null
 
   validation {
-    condition     = can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.virtual_network_subnet_id))
+    condition     = var.virtual_network_subnet_id == null ? true : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.virtual_network_subnet_id))
     error_message = "virtual_network_subnet_id must be a full subnet resource id."
   }
 }
