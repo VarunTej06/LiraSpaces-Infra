@@ -18,3 +18,14 @@ tags = {
   SupportContact        = "T Sumanth; K Naveen"
   Criticality           = "low"
 }
+
+# Attachment malware-scan pipeline (ADR-0016).
+# Keep false on the first apply: the Event Grid topic identity must get its roles before the event
+# subscription exists. After the first apply succeeds, set it to true and apply again.
+create_scan_subscription = false
+
+# Placeholders: the owner sets the real public https address of the API and the Application ID URI of its Entra app.
+api_base_url      = "https://api.example.invalid"
+scan_api_audience = "api://00000000-0000-0000-0000-000000000000"
+
+# Alert receivers are never committed: $env:TF_VAR_alert_email_receivers = '{"name":"address"}'

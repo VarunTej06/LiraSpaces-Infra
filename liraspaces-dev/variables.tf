@@ -67,3 +67,48 @@ variable "tags" {
     error_message = "Tag values must not contain '@': the repository is public, so no emails."
   }
 }
+
+# ---------- Attachment malware-scan pipeline (ADR-0016) ----------
+
+variable "create_scan_subscription" {
+  description = "Create the Event Grid event subscription. Keep false on the first apply, so the topic identity gets its two roles first; set true and apply again."
+  type        = bool
+  default     = false
+}
+
+variable "malware_scanning_cap_gb_per_month" {
+  description = "Most GB Defender for Storage scans a month on the attachments account (limits the per-GB cost). -1 means no limit."
+  type        = number
+  default     = 100
+
+  validation {
+    condition     = var.malware_scanning_cap_gb_per_month == -1 || (var.malware_scanning_cap_gb_per_month >= 1 && floor(var.malware_scanning_cap_gb_per_month) == var.malware_scanning_cap_gb_per_month)
+    error_message = "malware_scanning_cap_gb_per_month must be a whole number of at least 1, or -1 for unlimited."
+  }
+}
+
+variable "api_base_url" {
+  description = "Public https address of the Lira API the scan Function calls (no trailing slash). The owner sets the real address."
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://[^/ ]+$", var.api_base_url))
+    error_message = "api_base_url must start with https:// and have no path or trailing slash, e.g. https://api.example.invalid."
+  }
+}
+
+variable "scan_api_audience" {
+  description = "Application ID URI of the Entra app that protects the scan endpoints of the API (the audience of the Function's token). The owner supplies it."
+  type        = string
+
+  validation {
+    condition     = can(regex("^(api|https)://[^ ]+$", var.scan_api_audience))
+    error_message = "scan_api_audience must be an Application ID URI such as api://<guid> or https://<domain>/<name>."
+  }
+}
+
+variable "alert_email_receivers" {
+  description = "Alert email receivers as name => address. Never put this in a tfvars file (the repository is public): set TF_VAR_alert_email_receivers in the shell."
+  type        = map(string)
+  sensitive   = true
+}
