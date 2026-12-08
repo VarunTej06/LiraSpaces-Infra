@@ -35,7 +35,7 @@ The inputs that belong to one kind default to `null` and a validation rejects th
 
 ## Usage
 
-Create a test storage account first (the `storage-account` module). After the apply, give the app's identity (output `principal_id`) its roles in the calling root, not in this module, or no function will start.
+Create a test storage account first, by hand (portal or `az storage account create`, private, shared keys off) and delete it afterwards: the `storage-account` module cannot be run on its own. After the apply, give the app's identity (output `principal_id`) its roles in the calling root, not in this module, or no function will start.
 
 Classic apps need these roles on the storage account:
 

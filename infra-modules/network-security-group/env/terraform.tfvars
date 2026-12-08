@@ -1,5 +1,3 @@
-subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a secret (DESIGN.md section 5)
-
 # Standalone test values (committed: names only, no secrets).
 # The key "test" gives nsg-lira-test-dev-cin, so it never clashes with the real pe/cae/vm/agents NSGs.
 environment         = "dev"

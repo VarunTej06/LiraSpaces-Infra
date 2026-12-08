@@ -18,13 +18,7 @@ Creates a secure blob storage account and its private containers. Liraspaces use
 
 ## Usage
 
-Standalone (creates `saliramodtestdevcin` with an `attachments` container):
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 8 Dec 2026): this module has no provider block, so it is used from a root only (`lira-state-bootstrap`, `liraspaces-foundation`, `liraspaces-dev`), whose provider holds the subscription. That lets the root put `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root:
 
@@ -44,7 +38,6 @@ module "attachments_storage" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `role` | What it is for (`attach`, `tfstate`); 1 to 10 lowercase letters or digits | `string` | none | yes |
 | `unique_suffix` | `01`, `02` before the region when the name is taken | `string` | `""` | no |

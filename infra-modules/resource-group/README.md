@@ -20,13 +20,7 @@ This is the owner's module: friends never create resource groups (rule 24).
 
 ## Usage
 
-Standalone (creates `rg-lira-test-dev-cin`):
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 8 Dec 2026): this module has no provider block, so it is used from a root only (`lira-state-bootstrap`, `liraspaces-foundation`, `liraspaces-dev`), whose provider holds the subscription. That lets the root put `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root:
 
@@ -43,7 +37,6 @@ module "resource_group" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `role` | Optional role word before the environment (up to 12 lowercase letters or digits) | `string` | `""` | no |
 | `location` | Azure region; only `centralindia` is accepted | `string` | `"centralindia"` | no |
@@ -85,4 +78,4 @@ A resource group is free.
 
 ## Known issues and open questions
 
-A provider block lives in `providers.tf`, so a caller cannot use `count`, `for_each` or `depends_on` on this module call; remove a call with `terraform destroy -target=module.<name>` first.
+This module has no provider block (8 Dec 2026), so a caller can use `depends_on` on its call.

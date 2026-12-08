@@ -1,5 +1,3 @@
-subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a secret (DESIGN.md section 5)
-
 # Standalone test values (committed: names and ranges only, no secrets).
 # role = "test" gives vnet-lira-test-dev-cin and a separate, non-overlapping range,
 # so a test never collides with the real dev network made by liraspaces-foundation.

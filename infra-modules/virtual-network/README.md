@@ -19,20 +19,13 @@ Creates a virtual network and its subnets. Liraspaces uses it for private endpoi
 
 ## Usage
 
-Standalone (test network `vnet-lira-test-dev-cin`, range 10.99.0.0/16, in `rg-lira-dev-cin`):
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 8 Dec 2026): this module has no provider block, so it is used from a root only (`lira-state-bootstrap`, `liraspaces-foundation`, `liraspaces-dev`), whose provider holds the subscription. That lets the root put `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root:
 
 ```hcl
 module "virtual_network" {
   source                     = "../infra-modules/virtual-network"
-  subscription_id            = var.subscription_id
   environment                = var.environment
   resource_group_name        = module.resource_group.name
   address_space              = var.address_space
@@ -47,7 +40,6 @@ module "virtual_network" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `role` | Optional role word in the VNet name | `string` | `""` | no |
 | `location` | Only `centralindia` is accepted | `string` | `"centralindia"` | no |

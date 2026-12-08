@@ -18,7 +18,7 @@ Creates a Logic App Standard on a Workflow Standard plan (WS1 to WS3, its own or
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). Create a test storage account first (the `storage-account` module; Logic App Standard needs its key, so shared keys must be on for this account) and pass the key with `TF_VAR_storage_account_access_key`. The test tfvars use a WS1 plan and `public_network_access_enabled = true` (test only; the default is private), so no subnet is needed. For a private test or real use, remove that line and set `virtual_network_subnet_id` to `snet-lira-app-<env>-cin` from the foundation; the app then answers only inside the VNet or through a private endpoint.
+Standalone, from this folder (local state, in `rg-lira-dev-cin`). Create a test storage account first (create it by hand in the portal or with `az storage account create`, and delete it afterwards: the `storage-account` module cannot be run on its own; Logic App Standard needs its key, so shared keys must be on for this account) and pass the key with `TF_VAR_storage_account_access_key`. The test tfvars use a WS1 plan and `public_network_access_enabled = true` (test only; the default is private), so no subnet is needed. For a private test or real use, remove that line and set `virtual_network_subnet_id` to `snet-lira-app-<env>-cin` from the foundation; the app then answers only inside the VNet or through a private endpoint.
 
 ```bash
 terraform init

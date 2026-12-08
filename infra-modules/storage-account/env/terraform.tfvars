@@ -1,5 +1,3 @@
-subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a secret (DESIGN.md section 5)
-
 # Standalone test values (committed: names only, no secrets).
 # role = "modtest" gives the account name saliramodtestdevcin.
 # Public access stays Disabled, so Terraform can create it (control plane) but the
