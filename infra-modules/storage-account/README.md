@@ -50,6 +50,7 @@ module "attachments_storage" {
 | `unique_suffix` | `01`, `02` before the region when the name is taken | `string` | `""` | no |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |
+| `account_tier` | `Standard` or `Premium` (Premium: `BlockBlobStorage`, blob only, replication `LRS` or `ZRS`) | `string` | `"Standard"` | no |
 | `replication_type` | `LRS`, `ZRS`, `GRS`, `RAGRS` | `string` | `"LRS"` | no |
 | `containers` | Private containers to create | `set(string)` | `[]` | no |
 | `versioning_enabled` | Blob versioning | `bool` | `true` | no |

@@ -75,6 +75,22 @@ variable "resource_group_name" {
 
 # ---------- Account settings ----------
 
+variable "account_tier" {
+  description = "Standard (default, general purpose v2) or Premium (SSD, BlockBlobStorage kind: blob only, no queues or tables; needs replication_type LRS or ZRS)."
+  type        = string
+  default     = "Standard"
+
+  validation {
+    condition     = contains(["Standard", "Premium"], var.account_tier)
+    error_message = "account_tier must be Standard or Premium."
+  }
+
+  validation {
+    condition     = var.account_tier == "Standard" || contains(["LRS", "ZRS"], var.replication_type)
+    error_message = "A Premium account supports only replication_type LRS or ZRS."
+  }
+}
+
 variable "replication_type" {
   description = "Replication: LRS (cheapest, used for now), ZRS, GRS or RA-GRS."
   type        = string

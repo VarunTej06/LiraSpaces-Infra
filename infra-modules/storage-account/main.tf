@@ -6,8 +6,9 @@ resource "azurerm_storage_account" "storage_account" {
   location            = var.location
   tags                = local.tags
 
-  account_kind             = "StorageV2"
-  account_tier             = "Standard"
+  # Premium accounts must be BlockBlobStorage (blob only: no queues or tables); Standard is general purpose v2.
+  account_kind             = var.account_tier == "Premium" ? "BlockBlobStorage" : "StorageV2"
+  account_tier             = var.account_tier
   account_replication_type = var.replication_type
 
   # --- security ---
