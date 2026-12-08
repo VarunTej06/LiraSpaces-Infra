@@ -9,8 +9,8 @@ resource "azurerm_kubernetes_cluster" "kubernetes_cluster" {
   sku_tier            = var.sku_tier
   tags                = local.tags
 
-  # Secure defaults: private API, no local admin accounts, Entra sign-in with Azure RBAC.
-  private_cluster_enabled             = true # private only: the API has no public address
+  # Secure defaults: private API (default), no local admin accounts, Entra sign-in with Azure RBAC.
+  private_cluster_enabled             = var.private_cluster_enabled # true (default): the API has no public address; false is for tests only
   private_cluster_public_fqdn_enabled = false
   local_account_disabled              = true
   role_based_access_control_enabled   = true
@@ -21,6 +21,15 @@ resource "azurerm_kubernetes_cluster" "kubernetes_cluster" {
   # The cluster's own identity (used to manage Azure resources for the cluster).
   identity {
     type = "SystemAssigned"
+  }
+
+  # Public API only (tests): limit who may reach it to the caller's address ranges.
+  dynamic "api_server_access_profile" {
+    for_each = length(var.authorized_ip_ranges) > 0 ? [1] : []
+
+    content {
+      authorized_ip_ranges = var.authorized_ip_ranges
+    }
   }
 
   # The system node pool: scales between the two limits.
@@ -72,6 +81,16 @@ resource "azurerm_kubernetes_cluster" "kubernetes_cluster" {
   }
 
   lifecycle {
+    precondition {
+      condition     = !var.private_cluster_enabled || var.node_subnet_id != null
+      error_message = "A private cluster needs node_subnet_id."
+    }
+
+    precondition {
+      condition     = !var.private_cluster_enabled || length(var.authorized_ip_ranges) == 0
+      error_message = "authorized_ip_ranges applies only to a public API: set private_cluster_enabled = false or leave the list empty."
+    }
+
     precondition {
       condition     = var.node_min_count <= var.node_max_count
       error_message = "node_min_count must not be larger than node_max_count."

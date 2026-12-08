@@ -111,12 +111,30 @@ variable "log_analytics_workspace_id" {
 
 # ---------- Nodes and network ----------
 
-variable "node_subnet_id" {
-  description = "Subnet for the nodes (snet-lira-aks-<env>-cin, made by the foundation). Required: the cluster is private only."
-  type        = string
+variable "private_cluster_enabled" {
+  description = "true (default): the Kubernetes API has no public address (private cluster). false is TEST ONLY: the API is reachable from the internet; never in prod. Until the later rework this lets friends test from a laptop."
+  type        = bool
+  default     = true
+}
+
+variable "authorized_ip_ranges" {
+  description = "CIDR ranges allowed to reach the public API (for example your own address as x.x.x.x/32; set with TF_VAR_authorized_ip_ranges, never commit it). Only with private_cluster_enabled = false. Empty (default) adds no restriction."
+  type        = list(string)
+  default     = []
 
   validation {
-    condition     = can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.node_subnet_id))
+    condition     = alltrue([for r in var.authorized_ip_ranges : can(cidrhost(r, 0))])
+    error_message = "Every authorized_ip_ranges entry must be a CIDR range such as 203.0.113.7/32."
+  }
+}
+
+variable "node_subnet_id" {
+  description = "Subnet for the nodes (snet-lira-aks-<env>-cin, made by the foundation). Required for a private cluster. Null (default) lets Azure create its own network for the nodes, for a standalone test only."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.node_subnet_id == null ? true : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.node_subnet_id))
     error_message = "node_subnet_id must be a full subnet resource id."
   }
 }
