@@ -27,3 +27,10 @@ output "action_group_id" {
   description = "Id of the alerts action group."
   value       = module.alerts.action_group_id
 }
+
+# The scan Function's identity object id. The API container needs it as SCAN_FUNCTION_PRINCIPAL_ID (with SCAN_ENTRA_TENANT_ID
+# = the tenant id and SCAN_API_AUDIENCE = var.scan_api_audience) once container-apps is added here.
+output "scan_function_principal_id" {
+  description = "Object id of the scan Function's system-assigned identity (for the API's SCAN_FUNCTION_PRINCIPAL_ID)."
+  value       = module.function_app.principal_id
+}

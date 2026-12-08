@@ -26,6 +26,6 @@ create_scan_subscription = false
 
 # Placeholders: the owner sets the real public https address of the API and the Application ID URI of its Entra app.
 api_base_url      = "https://api.example.invalid"
-scan_api_audience = "api://00000000-0000-0000-0000-000000000000"
+scan_api_audience = "api://309ad858-f44d-4456-a4ec-b633ce1468da" # Application ID URI of the rehearsal Entra app (an identifier, not a secret)
 
 # Alert receivers are never committed: $env:TF_VAR_alert_email_receivers = '{"name":"address"}'
