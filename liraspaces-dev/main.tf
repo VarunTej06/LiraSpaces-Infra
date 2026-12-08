@@ -3,8 +3,10 @@
 
 # saliraattachdevcin: private blob storage for ticket attachments.
 module "attachments_storage" {
-  source          = "../infra-modules/storage-account"
-  subscription_id = var.subscription_id
+  # Explicit order (owner's rule), even though the inputs already reference the resource group.
+  depends_on = [data.azurerm_resource_group.resource_group]
+
+  source = "../infra-modules/storage-account"
 
   environment         = var.environment
   role                = "attach"
@@ -21,10 +23,6 @@ module "attachments_storage" {
   allowed_ip_addresses  = var.allowed_ip_addresses
 
   tags = merge(local.common_tags, { DataClassification = "Confidential" })
-
-  # Explicit order (owner's rule). Terraform forbids depends_on on a module call while the module has its own
-  # provider block: uncomment this when those provider blocks are deleted.
-  # depends_on = [data.azurerm_resource_group.resource_group]
 }
 
 # ---------------------------------------------------------------------------
@@ -35,8 +33,10 @@ module "attachments_storage" {
 # salirafuncdevcin: the Function's own private storage (queues, dead-letter container, runtime and
 # deployment containers). No containers are made here: the event-grid and function-app modules make theirs.
 module "function_storage" {
-  source          = "../infra-modules/storage-account"
-  subscription_id = var.subscription_id
+  # Explicit order (owner's rule), even though the inputs already reference the resource group.
+  depends_on = [data.azurerm_resource_group.resource_group]
+
+  source = "../infra-modules/storage-account"
 
   environment         = var.environment
   role                = "func"
@@ -47,12 +47,12 @@ module "function_storage" {
   public_network_access = "Disabled"
 
   tags = local.common_tags
-
-  # depends_on = [data.azurerm_resource_group.resource_group]
 }
 
 # The Event Grid custom topic Defender publishes to, plus the queues and the dead-letter container.
 module "event_grid" {
+  # depends_on = [module.function_storage]
+
   source          = "../infra-modules/event-grid"
   subscription_id = var.subscription_id
 
@@ -70,12 +70,12 @@ module "event_grid" {
   create_event_subscription = var.create_scan_subscription
 
   tags = local.common_tags
-
-  # depends_on = [module.function_storage]
 }
 
 # Defender for Storage malware scanning: ONLY the attachments account, never the whole subscription.
 module "defender_storage" {
+  # depends_on = [module.attachments_storage, module.event_grid]
+
   source          = "../infra-modules/defender-storage"
   subscription_id = var.subscription_id
 
@@ -84,12 +84,12 @@ module "defender_storage" {
 
   malware_scanning_cap_gb_per_month = var.malware_scanning_cap_gb_per_month
   scan_results_event_grid_topic_id  = module.event_grid.topic_id
-
-  # depends_on = [module.attachments_storage, module.event_grid]
 }
 
 # Log Analytics workspace (log-lira-dev-cin): the minimal dev setup, a 1 GB a day cap.
 module "log_analytics" {
+  # depends_on = [data.azurerm_resource_group.resource_group]
+
   source          = "../infra-modules/log-analytics"
   subscription_id = var.subscription_id
 
@@ -99,12 +99,12 @@ module "log_analytics" {
   daily_quota_gb      = 1
 
   tags = local.common_tags
-
-  # depends_on = [data.azurerm_resource_group.resource_group]
 }
 
 # Application Insights (appi-lira-dev-cin), workspace-based; the Function failure alert reads it.
 module "app_insights" {
+  # depends_on = [module.log_analytics]
+
   source          = "../infra-modules/app-insights"
   subscription_id = var.subscription_id
 
@@ -113,12 +113,12 @@ module "app_insights" {
   log_analytics_workspace_id = module.log_analytics.id
 
   tags = local.common_tags
-
-  # depends_on = [module.log_analytics]
 }
 
 # The scan Function (func-lira-scan-dev-cin): Flex Consumption, Node 22, private, VNet-integrated.
 module "function_app" {
+  # depends_on = [module.function_storage, module.attachments_storage]
+
   source          = "../infra-modules/function-app"
   subscription_id = var.subscription_id
 
@@ -141,8 +141,6 @@ module "function_app" {
   }
 
   tags = local.common_tags
-
-  # depends_on = [module.function_storage, module.attachments_storage]
 }
 
 # Roles of the Function's identity. Queue roles are on the single queue (queue scope is valid for
@@ -177,6 +175,8 @@ resource "azurerm_role_assignment" "event_grid_role_assignment" {
 
 # Alerts (action group ag-lira-dev-cin and the two alerts below).
 module "alerts" {
+  # depends_on = [module.event_grid, module.app_insights, module.function_app]
+
   source          = "../infra-modules/alerts"
   subscription_id = var.subscription_id
 
@@ -211,6 +211,4 @@ module "alerts" {
   }
 
   tags = local.common_tags
-
-  # depends_on = [module.event_grid, module.app_insights, module.function_app]
 }

@@ -9,8 +9,7 @@ data "azurerm_client_config" "current" {}
 # rg-lira-<role>-<environment>-<region> (rg-lira-tfstate-shared-cin). A lock of level var.lock_level (so nobody deletes the
 # state by accident) is added when resource_group_lock_enabled is true; set that in the env tfvars file.
 module "state_resource_group" {
-  source          = "../infra-modules/resource-group"
-  subscription_id = var.subscription_id
+  source = "../infra-modules/resource-group"
 
   environment                 = var.environment
   role                        = var.role
@@ -24,8 +23,10 @@ module "state_resource_group" {
 # salira<role><environment>cin (saliratfstatesharedcin): the settings below come from the env tfvars file (shared keys, public
 # access, versioning, soft delete); the module keeps TLS 1.2 and the firewall default Deny with the allowed IPs.
 module "state_storage" {
-  source          = "../infra-modules/storage-account"
-  subscription_id = var.subscription_id
+  # Explicit order (owner's rule), even though the inputs already reference these resources.
+  depends_on = [module.state_resource_group]
+
+  source = "../infra-modules/storage-account"
 
   environment         = var.environment
   role                = var.role
@@ -44,10 +45,6 @@ module "state_storage" {
   shared_access_key_enabled = var.shared_access_key_enabled
 
   tags = merge(local.common_tags, { DataClassification = var.data_classification })
-
-  # Explicit order (owner's rule). Terraform forbids depends_on on a module call while the module has its own
-  # provider block: uncomment this when those provider blocks are deleted.
-  # depends_on = [module.state_resource_group]
 }
 
 # With shared keys off, reading and writing state needs a data-plane role (var.owner_role_definition_name).
