@@ -21,7 +21,7 @@ Last updated: 8 Dec 2026 (end of day, after bootstrap and foundation dev were ap
 4. Fill the dev ids in `CONTRIBUTING.md`; give `Team.App.LiraSpaces.DevOps` its roles (Contributor done; add Role Based Access Control Administrator if not yet).
 5. Dev root (`liraspaces-dev`): placeholders to set first: `API_BASE_URL` (waiting for the Lira app answer: internal Container Apps address vs Front Door), `TF_VAR_alert_email_receivers`. Two-step apply: `create_scan_subscription = false`, apply, then `true`, apply. Needs Security Admin or Owner for Defender; the Application Insights connection string is still unwired (no output in `app-insights`).
 6. State migration demo (owner's plan, with colleagues): bootstrap with `terraform init -migrate-state`; foundation with a different method (e.g. recreate the state with imports). Keep the local state files until done.
-7. Friends' PRs: review each with the checklist; protect against modifying bootstrap/foundation (agreement only).
+7. Testers started 8 Dec (first eight modules: key-vault, container-registry, postgresql-flexible, virtual-machine, container-apps, log-analytics, app-insights, monitor-diagnostics). Branches `feat/<resource-name>-test`. Friends' PRs: review each with the checklist; protect against modifying bootstrap/foundation (agreement only).
 
 ## Open items
 - Friends' testing rules (also in `CONTRIBUTING.md`): one module at a time for `function-app`, `logic-app` and `app-service` (they share `snet-lira-app`: one plan per subnet); give each tester a different `role` value (names clash); `storage-account` cannot be tested alone (create a test account by hand); private resources cannot be reached from laptops; premium plans bill by the hour: destroy at once.
