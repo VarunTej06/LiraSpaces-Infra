@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 8 Dec 2026 (end of day, before the owner's trip; resume on Friday 11 Dec). Short current state only; history is in [session-log.md](session-log.md), decisions in [DESIGN.md](../DESIGN.md).
+Last updated: 8 Dec 2026 (end of day, after bootstrap and foundation dev were applied; resume on Friday 11 Dec). Short current state only; history is in [session-log.md](session-log.md), decisions in [DESIGN.md](../DESIGN.md).
 
 ## Who does what
 - Owner: applies bootstrap, foundation and the dev root; reviews every friend's PR with an AI assistant (see `AGENTS.md`, "Reviewing a friend's PR").
@@ -8,7 +8,7 @@ Last updated: 8 Dec 2026 (end of day, before the owner's trip; resume on Friday 
 
 ## Done
 - **Bootstrap applied (8 Dec)**, local state: `rg-lira-tfstate-shared-cin`, storage account `saliratfstatesharedcin` (shared keys off, firewall Deny + owner IP) and containers `tfstate-bootstrap`, `tfstate-dev`, `tfstate-prod`, plus the owner's Storage Blob Data Contributor role. A re-plan shows no changes. The state is the git-ignored `lira-state-bootstrap/terraform.tfstate` (the only record: keep it). All values come from `env/terraform.tfvars` (no hard-coded names).
-- **Foundation coded, not planned or applied.** Dev only for now (prod later). Subnets: pe, cae, vm, agents, agw, aci, app, func, aks (one NSG each) plus `special_subnets` (`AzureFirewallSubnet`). A `terraform_data` marker makes plan fail when the state belongs to another environment (replaced the useless `check` block).
+- **Foundation (dev) applied on 8 Dec**, local state (`liraspaces-foundation/terraform.tfstate`, git-ignored, via a git-ignored `backend_override.tf`): 33 resources: `rg-lira-dev-cin`, `vnet-lira-dev-cin` (10.10.0.0/16), 9 subnets (pe, vm, agents, cae, agw, aci, app, func, aks) plus `AzureFirewallSubnet`, 9 NSGs (only agw has rules). A re-plan shows no changes. Prod is not applied. A `terraform_data` marker makes plan fail when the state belongs to another environment.
 - **Module changes (8 Dec):** enterprise plans, private by default with a test-only public switch (DESIGN.md rule 27); one `function-app` module (`sku_name` EP/P/FC1); `storage-account` has `account_tier`; new modules `defender-storage`, `event-grid`; `resource-group`, `virtual-network`, `network-security-group`, `storage-account` have no provider block (root-only) and the roots have an active `depends_on`, first attribute of the module block, above `source`.
 - **Malware-scan pipeline (ADR-0016) coded in `liraspaces-dev`, not applied:** Defender for Storage on the attachments account only, Event Grid topic to queue `scan-results` (poison queue `scan-results-poison`), Flex Consumption function (setting prefix `ScanQueue`), roles, alerts. Entra audience for the rehearsal API is set in the dev tfvars.
 - 29 modules in `infra-modules/`; `fmt` and `validate` pass on Terraform 1.16.7 (now installed at `C:\Program Files\Terraform`; older versions removed). None of the service modules has been deployed. `tflint`, `trivy` and `checkov` have not been run.
@@ -16,7 +16,7 @@ Last updated: 8 Dec 2026 (end of day, before the owner's trip; resume on Friday 
 
 ## Next, in order (Friday)
 1. `az login --tenant <tenant> --scope https://management.core.windows.net//.default`, then the same with `--scope https://graph.microsoft.com/.default` (MFA; plain `az login` fails). Set `TF_VAR_allowed_ip_addresses='["<ip>"]'` (never committed).
-2. Foundation, dev, LOCAL state: create a git-ignored `backend_override.tf` (`terraform { backend "local" {} }`) in `liraspaces-foundation`, `terraform init`, plan with `-var-file=env/dev.tfvars`, show the plan, apply on the owner's word. Check `rg-lira-dev-cin`, VNet, 9 subnets, 9 NSGs, `AzureFirewallSubnet`.
+2. (Done 8 Dec) Foundation dev applied. Later: for the migration demo delete `backend_override.tf` and run `terraform init -migrate-state -backend-config="container_name=tfstate-dev"`.
 3. Register providers: `Microsoft.Web`, `Microsoft.ContainerInstance`, `Microsoft.Logic`, `Microsoft.ContainerService`, `Microsoft.EventGrid`, `Microsoft.Security` (check which are already registered).
 4. Fill the dev ids in `CONTRIBUTING.md`; give `Team.App.LiraSpaces.DevOps` its roles (Contributor done; add Role Based Access Control Administrator if not yet).
 5. Dev root (`liraspaces-dev`): placeholders to set first: `API_BASE_URL` (waiting for the Lira app answer: internal Container Apps address vs Front Door), `TF_VAR_alert_email_receivers`. Two-step apply: `create_scan_subscription = false`, apply, then `true`, apply. Needs Security Admin or Owner for Defender; the Application Insights connection string is still unwired (no output in `app-insights`).

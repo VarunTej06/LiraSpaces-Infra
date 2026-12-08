@@ -63,3 +63,4 @@ Detailed history by date, newest last. Read only when you need it. Current state
 - Foundation: `special_subnets` map (fixed Azure names) replaces `azure_firewall_subnet_address_prefix`. Foundation state is local first via a git-ignored `backend_override.tf` (not created yet).
 - Entra rehearsal app registration done by the owner (audience set in dev tfvars). Waiting for the Lira app Claude: internal API address for `API_BASE_URL`, queue message shape.
 - Updated: DESIGN.md, AGENTS.md, README.md, CONTRIBUTING.md, PROMPT-initial-setup.md, STATUS.md, this log, module READMEs.
+- 8 Dec 2026 (night): foundation dev applied with local state (override file, init -reconfigure; plan 33 to add; apply 33 added; re-plan no changes). Subnets, NSGs and `AzureFirewallSubnet` exist in `rg-lira-dev-cin`, so friends can use the subnet ids in the module tfvars. The VS Code Terraform extension showed a stale `subscription_id` error: restart its language server.
