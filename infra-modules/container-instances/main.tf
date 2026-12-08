@@ -5,8 +5,8 @@ resource "azurerm_container_group" "container_group" {
   resource_group_name = var.resource_group_name
   os_type             = var.os_type
   restart_policy      = var.restart_policy
-  ip_address_type     = "Private"       # private only: no internet address
-  subnet_ids          = [var.subnet_id] # the delegated subnet
+  ip_address_type     = var.ip_address_type                                       # Private (default), Public (test only) or None
+  subnet_ids          = var.ip_address_type == "Private" ? [var.subnet_id] : null # the delegated subnet, private groups only
   tags                = local.tags
 
   # A user-assigned identity, only when one is given.
@@ -54,6 +54,16 @@ resource "azurerm_container_group" "container_group" {
   }
 
   lifecycle {
+    precondition {
+      condition     = var.ip_address_type != "Private" || var.subnet_id != null
+      error_message = "A Private group needs subnet_id."
+    }
+
+    precondition {
+      condition     = var.ip_address_type == "Private" || var.subnet_id == null
+      error_message = "A Public or None group must leave subnet_id null."
+    }
+
     precondition {
       condition     = alltrue([for id in values(var.image_registry_identities) : contains(var.identity_ids, id)])
       error_message = "Every identity in image_registry_identities must also be in identity_ids."

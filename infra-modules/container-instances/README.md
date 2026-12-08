@@ -1,6 +1,6 @@
 # container-instances
 
-Creates an Azure container group: one or more containers that share a lifetime and a network address. Private address only (inside a delegated subnet, no public option); it suits one-off jobs and small services without a cluster.
+Creates an Azure container group: one or more containers that share a lifetime and a network address. Private address by default (inside a delegated subnet). For module tests only, `ip_address_type` can be `Public` or `None`; production never uses them (DESIGN.md rule 27). It suits one-off jobs and small services without a cluster.
 
 | | |
 |---|---|
@@ -17,7 +17,7 @@ Creates an Azure container group: one or more containers that share a lifetime a
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). The group has a private address only, so it needs a subnet delegated to `Microsoft.ContainerInstance/containerGroups` that nothing else uses: `snet-lira-aci-dev-cin`, which the owner must add to the foundation first (DESIGN.md section 11, decision 3). The test tfvars run a public sample image; the group needs a route to pull it (or use a private registry).
+Standalone, from this folder (local state, in `rg-lira-dev-cin`). The test tfvars set `ip_address_type = "None"` (test only; the default is `Private`): no address and no subnet are needed, and the group is not reachable from the internet. Use `Public` only to reach a test container from a laptop. For a private test or real use, remove that line and set `subnet_id` to `snet-lira-aci-<env>-cin` from the foundation (delegated to `Microsoft.ContainerInstance/containerGroups`, used by nothing else). The test tfvars run a public sample image; a private group needs a route out to pull it (or use a private registry).
 
 ```bash
 terraform init
@@ -61,7 +61,8 @@ module "jobs" {
 | `role` | What it does, e.g. `web`; part of every name | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |
-| `subnet_id` | Delegated subnet (`snet-lira-aci-<env>-cin`) | `string` | none | yes |
+| `ip_address_type` | `Private` (default, needs `subnet_id`), `Public` (TEST ONLY) or `None` (no address); the last two need `subnet_id` null | `string` | `Private` | no |
+| `subnet_id` | Delegated subnet (`snet-lira-aci-<env>-cin`); required for `Private`, must be null for `Public` and `None` | `string` | `null` | no (yes when `Private`) |
 | `os_type` | `Linux` or `Windows` | `string` | `Linux` | no |
 | `restart_policy` | `Always`, `OnFailure` or `Never` | `string` | `OnFailure` | no |
 | `containers` | Map by name: `image`, `cpu` (1), `memory` (1.5), `ports`, `environment_variables`, `commands` | `map(object)` | none | yes |
@@ -81,7 +82,7 @@ module "jobs" {
 
 ## Security
 
-- Network exposure: private only. The group always has a private address in the delegated subnet; there is no public or address-less option.
+- Network exposure: private by default: a private address in the delegated subnet. `Public` (internet address) and `None` (no address) are for module tests only and are never used in prod. Preconditions fail the plan when `Private` has no subnet or `Public`/`None` has one.
 - Identity and access: no role beyond `Contributor` on `rg-lira-dev-cin` is needed. Pulling from the registry needs the `AcrPull` role for the identity (assigned by the `identity` module).
 - Secrets: `secure_environment_variables` is sensitive and is set with `TF_VAR_secure_environment_variables`; it is kept in state, so state access is protected (DESIGN.md section 7).
 
@@ -103,7 +104,8 @@ Billed per second for the CPU and memory of running containers. A group left run
 
 ## Known issues and open questions
 
-- The foundation does not create the delegated subnet yet (DESIGN.md section 11, decision 3).
+- The foundation creates the delegated subnet in code (not applied yet); a private test needs it, a test with `ip_address_type` `None` or `Public` does not.
 - `Microsoft.ContainerInstance` must be registered before the first apply (azurerm 5 registers nothing by default); it is not on the list checked on 5 Dec.
 - Not supported: volumes, probes, init containers, DNS settings, GPU, diagnostics to Log Analytics (it needs a workspace key, a secret).
+- A `Public` group is open to the internet; destroy it after the test. The `ip_address` output is the private, public or (for `None`) empty address.
 - A private group pulling a public image needs outbound internet through the VNet (for example the firewall); confirm on the first test.

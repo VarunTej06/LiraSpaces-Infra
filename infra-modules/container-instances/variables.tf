@@ -64,12 +64,24 @@ variable "resource_group_name" {
 
 # ---------- Network ----------
 
-variable "subnet_id" {
-  description = "Subnet for the group (snet-lira-aci-<env>-cin). It must be delegated to Microsoft.ContainerInstance/containerGroups and used by nothing else. Required: the group has a private address only."
+variable "ip_address_type" {
+  description = "Private (default): a private address in subnet_id, no internet address. Public: TEST ONLY, an address reachable from the internet; never in prod. None: no address at all (the containers only run, for a test of a job). Until the later rework Public and None let friends test from a laptop without the foundation subnets."
   type        = string
+  default     = "Private"
 
   validation {
-    condition     = can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.subnet_id))
+    condition     = contains(["Private", "Public", "None"], var.ip_address_type)
+    error_message = "ip_address_type must be Private, Public or None."
+  }
+}
+
+variable "subnet_id" {
+  description = "Subnet for the group (snet-lira-aci-<env>-cin). It must be delegated to Microsoft.ContainerInstance/containerGroups and used by nothing else. Required when ip_address_type is Private; must stay null (default) for Public and None."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.subnet_id == null ? true : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", var.subnet_id))
     error_message = "subnet_id must be a full subnet resource id."
   }
 }

@@ -7,9 +7,10 @@ resource_group_name = "rg-lira-dev-cin" # the dev resource group made by the own
 # The role "modtest" gives ci-lira-modtest-dev-cin.
 role = "modtest"
 
-# Private address in a subnet delegated to Microsoft.ContainerInstance/containerGroups. It is NOT in
-# liraspaces-foundation yet (DESIGN.md section 11, decision 3): the owner adds it first.
-subnet_id = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Network/virtualNetworks/vnet-lira-dev-cin/subnets/snet-lira-aci-dev-cin"
+# Test only; the default is a Private address. "None" gives the group no address at all, so it needs
+# no subnet and is not reachable from the internet. Never use "Public" in prod. For a private test,
+# remove this line and set subnet_id (snet-lira-aci-dev-cin, delegated to Microsoft.ContainerInstance/containerGroups).
+ip_address_type = "None"
 
 containers = {
   hello = { image = "mcr.microsoft.com/azuredocs/aci-helloworld:latest", cpu = 0.5, memory = 1 }
