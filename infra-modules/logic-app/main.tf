@@ -29,8 +29,8 @@ resource "azurerm_logic_app_standard" "logic_app_standard" {
   storage_key_vault_secret_id = var.storage_key_vault_secret_id
   storage_account_share_name  = var.storage_account_share_name
 
-  https_only                = true       # HTTP is refused
-  public_network_access     = "Disabled" # private only: reach the app through a private endpoint
+  https_only                = true                                                       # HTTP is refused
+  public_network_access     = var.public_network_access_enabled ? "Enabled" : "Disabled" # Disabled (default): reach the app through a private endpoint
   virtual_network_subnet_id = var.virtual_network_subnet_id
   client_affinity_enabled   = false
   app_settings              = var.app_settings
@@ -54,10 +54,15 @@ resource "azurerm_logic_app_standard" "logic_app_standard" {
     http2_enabled          = true
     min_tls_version        = "1.2"
     scm_min_tls_version    = "1.2"
-    vnet_route_all_enabled = true # all outbound traffic goes through the VNet
+    vnet_route_all_enabled = var.virtual_network_subnet_id != null # outbound traffic goes through the VNet when integrated
   }
 
   lifecycle {
+    precondition {
+      condition     = var.public_network_access_enabled || var.virtual_network_subnet_id != null
+      error_message = "A private app needs virtual_network_subnet_id."
+    }
+
     precondition {
       condition     = var.service_plan_id != null || length(azurerm_service_plan.service_plan) == 1
       error_message = "The logic app needs a plan: pass service_plan_id or let the module create one."

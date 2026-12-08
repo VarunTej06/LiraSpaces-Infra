@@ -1,6 +1,6 @@
 # logic-app
 
-Creates a Logic App Standard on a Workflow Standard plan (WS1 to WS3, its own or one passed in), with a managed identity. It is private only: public access is off (not a variable), outbound traffic goes through a VNet integration subnet, and a private endpoint is needed to reach it. The workflows themselves are deployed later (from the portal or a pipeline), not created here. The Consumption logic app is not offered: it cannot join a VNet.
+Creates a Logic App Standard on a Workflow Standard plan (WS1 to WS3, its own or one passed in), with a managed identity. It is private by default: public access is off, outbound traffic goes through a VNet integration subnet, and a private endpoint is needed to reach it. For module tests only, `public_network_access_enabled = true` opens it to the internet without any subnet; production never sets it (DESIGN.md rule 27). The workflows themselves are deployed later (from the portal or a pipeline), not created here. The Consumption logic app is not offered: it cannot join a VNet.
 
 | | |
 |---|---|
@@ -18,7 +18,7 @@ Creates a Logic App Standard on a Workflow Standard plan (WS1 to WS3, its own or
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). Create a test storage account first (the `storage-account` module; Logic App Standard needs its key, so shared keys must be on for this account) and pass the key with `TF_VAR_storage_account_access_key`. The test tfvars use a WS1 plan and the `snet-lira-app-dev-cin` subnet, which the owner must add to the foundation first (DESIGN.md section 11, decision 3). The app is private, so it answers only inside the VNet or through a private endpoint.
+Standalone, from this folder (local state, in `rg-lira-dev-cin`). Create a test storage account first (the `storage-account` module; Logic App Standard needs its key, so shared keys must be on for this account) and pass the key with `TF_VAR_storage_account_access_key`. The test tfvars use a WS1 plan and `public_network_access_enabled = true` (test only; the default is private), so no subnet is needed. For a private test or real use, remove that line and set `virtual_network_subnet_id` to `snet-lira-app-<env>-cin` from the foundation; the app then answers only inside the VNet or through a private endpoint.
 
 ```bash
 terraform init
@@ -57,7 +57,8 @@ module "logic_app" {
 | `resource_group_name` | Existing resource group | `string` | none | yes |
 | `service_plan_id` | Existing Workflow Standard plan; null creates one | `string` | `null` | no |
 | `sku_name` | `WS1`, `WS2` or `WS3` | `string` | `WS1` | no |
-| `virtual_network_subnet_id` | Outbound VNet integration subnet (`snet-lira-app-<env>-cin`, delegated to `Microsoft.Web/serverFarms`) | `string` | none | yes |
+| `public_network_access_enabled` | TEST ONLY: reachable from the internet when true (`Enabled`); off in prod | `bool` | `false` | no |
+| `virtual_network_subnet_id` | Outbound VNet integration subnet (`snet-lira-app-<env>-cin`, delegated to `Microsoft.Web/serverFarms`); required while public access is off | `string` | `null` | no (yes when private) |
 | `storage_account_name` | Existing storage account for the workflow state | `string` | none | yes |
 | `storage_key_vault_secret_id` | Key Vault secret holding the storage key (preferred) | `string` | `null` | one of the two |
 | `storage_account_access_key` | The storage key, if no secret is given; `TF_VAR_` only; sensitive | `string` | `null` | one of the two |
@@ -80,7 +81,7 @@ module "logic_app" {
 
 ## Security
 
-- Network exposure: private only. Public access is always off and all outbound traffic goes through the VNet integration subnet. Reach the app with a private endpoint (`privatelink.azurewebsites.net`).
+- Network exposure: private by default. Public access is `Disabled` and, with a subnet, all outbound traffic goes through the VNet integration subnet; reach the app with a private endpoint (`privatelink.azurewebsites.net`). `public_network_access_enabled = true` is for module tests only and is never set in prod. A precondition fails the plan when the app is private and has no subnet.
 - Identity and access: no role beyond `Contributor` on `rg-lira-dev-cin`. Give the identity (output `principal_id`) the roles its actions need.
 - Secrets: the storage key is a sensitive variable or a Key Vault secret id; it is never an output. Logic App Standard cannot use an identity for its own storage, so that storage account needs shared keys on; keep it separate and private.
 
@@ -106,3 +107,4 @@ A Workflow Standard plan is charged every hour it exists, whatever the workflows
 - The app has no workflows or connections: Standard workflows are deployed as files (portal, VS Code or a pipeline), not as Terraform resources.
 - Storage by key is a limit of the product, not a choice; confirm on the first test that a Key Vault secret reference works for it.
 - The app name must be unique in all of Azure.
+- A test with `public_network_access_enabled = true` exposes the app to the internet; destroy it after the test.

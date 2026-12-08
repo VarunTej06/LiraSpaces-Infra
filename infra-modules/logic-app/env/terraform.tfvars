@@ -9,9 +9,10 @@ role = "modtest"
 
 sku_name = "WS1" # Workflow Standard: VNet integration and private endpoints
 
-# Subnet for outbound VNet integration, delegated to Microsoft.Web/serverFarms (shared with app-service).
-# It is NOT in liraspaces-foundation yet (DESIGN.md section 11, decision 3): the owner adds it first.
-virtual_network_subnet_id = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Network/virtualNetworks/vnet-lira-dev-cin/subnets/snet-lira-app-dev-cin"
+# Test only; the default is private. Public access lets a friend test from a laptop without the
+# foundation subnets. Never set it in prod. For a private test, remove this line and set
+# virtual_network_subnet_id (snet-lira-app-dev-cin, delegated to Microsoft.Web/serverFarms).
+public_network_access_enabled = true
 
 # A storage account made for the test (for example with the storage-account module). The key comes
 # from TF_VAR_storage_account_access_key; never write it here.
