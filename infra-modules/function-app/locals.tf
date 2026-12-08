@@ -8,10 +8,38 @@ locals {
   # Suffix shared by every name below: <env>-<region>.
   suffix = "${var.environment}-${var.location_short}"
 
+  # The hosting kind comes from sku_name only: FC1 is Flex Consumption, everything else is the classic app.
+  is_flex = var.sku_name == "FC1"
+
   name            = "func-lira-${var.role}-${local.suffix}" # the function app
   plan_name       = "asp-lira-${var.role}-${local.suffix}"  # its plan
   create_plan     = var.service_plan_id == null
   service_plan_id = var.service_plan_id != null ? var.service_plan_id : one(azurerm_service_plan.service_plan[*].id)
+
+  # The storage account name is the last segment of its resource id (no data block needed).
+  storage_account_name = element(split("/", var.storage_account_id), length(split("/", var.storage_account_id)) - 1)
+
+  # ---- Classic (Elastic Premium / Premium v3) values: the variables are null on FC1, so defaults live here ----
+  application_stack           = coalesce(var.application_stack, { node_version = "20" })
+  functions_extension_version = coalesce(var.functions_extension_version, "~4")
+  always_on                   = coalesce(var.always_on, false)
+
+  # ---- Flex Consumption values: the variables are null on other plans, so defaults live here ----
+  runtime_name           = coalesce(var.runtime_name, "node")
+  runtime_version        = coalesce(var.runtime_version, "22")
+  maximum_instance_count = coalesce(var.maximum_instance_count, 40)
+  instance_memory_in_mb  = coalesce(var.instance_memory_in_mb, 2048)
+
+  # Deployment package container: the caller's name, or app-package-<function name>.
+  deployment_container_name = coalesce(var.deployment_container_name, "app-package-${local.name}")
+
+  # Blob endpoint of the deployment container (the app reads its package from here).
+  storage_container_endpoint = "https://${local.storage_account_name}.blob.core.windows.net/${local.deployment_container_name}"
+
+  # Flex takes Application Insights as an app setting (the classic app has a site_config argument).
+  flex_module_app_settings = var.application_insights_connection_string == null ? {} : {
+    APPLICATIONINSIGHTS_CONNECTION_STRING = var.application_insights_connection_string
+  }
 
   # Caller tags + module tags + the created date.
   tags = merge(var.tags, local.module_tags, {

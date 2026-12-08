@@ -8,16 +8,26 @@ resource_group_name = "rg-lira-dev-cin" # the dev resource group made by the own
 role = "modtest"
 
 sku_name = "EP1" # Elastic Premium: VNet integration and private endpoints (always_on stays false)
+# sku_name = "FC1" # Flex Consumption: see the commented FC1 block below (swap the lines and the subnet)
 
-# Subnet for outbound VNet integration, delegated to Microsoft.Web/serverFarms (shared with app-service).
-# It is NOT in liraspaces-foundation yet (DESIGN.md section 11, decision 3): the owner adds it first.
-virtual_network_subnet_id = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Network/virtualNetworks/vnet-lira-dev-cin/subnets/snet-lira-app-dev-cin"
+# Test only; the default is private. Public access lets a friend test from a laptop without the
+# foundation subnets. Never set it in prod. For a private test, remove this line and set
+# virtual_network_subnet_id (snet-lira-app-dev-cin, delegated to Microsoft.Web/serverFarms).
+public_network_access_enabled = true
 
 # A storage account made for the test (for example with the storage-account module); the function
-# app's identity needs the three storage roles on it before any function runs.
-storage_account_name = "saliramodtestdevcin"
+# app's identity needs the storage roles on it before any function runs (see the README).
+storage_account_id = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Storage/storageAccounts/saliramodtestdevcin"
 
 application_stack = { node_version = "20" }
+
+# ---- FC1 (Flex Consumption) example: set sku_name = "FC1", remove application_stack, and use these instead ----
+# For a private FC1 test the subnet must be snet-lira-func-dev-cin, delegated to Microsoft.App/environments (not yet in the foundation).
+# virtual_network_subnet_id = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Network/virtualNetworks/vnet-lira-dev-cin/subnets/snet-lira-func-dev-cin"
+# runtime_name           = "node"
+# runtime_version        = "22"
+# maximum_instance_count = 40
+# instance_memory_in_mb  = 2048
 
 tags = {
   Application           = "Lira Spaces"
