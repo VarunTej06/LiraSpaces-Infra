@@ -5,6 +5,7 @@ environment   = "prod"
 address_space = ["10.30.0.0/16"]
 
 # Subnets are /27 (27 usable addresses); cae is /26 for scale room (Container Apps needs at least /27).
+# The private-only modules (DESIGN.md rule 27, section 11 decision 3) add agw, aci, app, func and aks below; AzureFirewallSubnet is a separate variable (its name is fixed by Azure).
 subnets = {
   pe = { # private endpoints
     address_prefix                    = "10.30.0.0/27"
@@ -20,7 +21,44 @@ subnets = {
       actions      = ["Microsoft.Network/virtualNetworks/subnets/join/action"]
     }
   }
+
+  # Application Gateway v2: its own subnet, no delegation (Azure allows nothing else in it).
+  agw = { address_prefix = "10.30.1.64/26" }
+
+  # Container Instances group with a private address: delegated, used by nothing else.
+  aci = {
+    address_prefix = "10.30.1.128/27"
+    delegation = {
+      service_name = "Microsoft.ContainerInstance/containerGroups"
+      actions      = ["Microsoft.Network/virtualNetworks/subnets/action"]
+    }
+  }
+
+  # VNet integration for App Service, Function App (Elastic Premium) and Logic App Standard (shared by the three).
+  app = {
+    address_prefix = "10.30.1.192/26"
+    delegation = {
+      service_name = "Microsoft.Web/serverFarms"
+      actions      = ["Microsoft.Network/virtualNetworks/subnets/action"]
+    }
+  }
+
+  # VNet integration for the Flex Consumption function app (it uses the Container Apps delegation, not serverFarms).
+  func = {
+    address_prefix = "10.30.2.0/26"
+    delegation = {
+      service_name = "Microsoft.App/environments"
+      actions      = ["Microsoft.Network/virtualNetworks/subnets/join/action"]
+    }
+  }
+
+  # AKS nodes (Azure CNI overlay: pods do not use VNet addresses).
+  aks = { address_prefix = "10.30.2.64/26" }
 }
+
+# AzureFirewallSubnet: the name is fixed by Azure, so it is not in the subnets map (names there are built as
+# snet-lira-<key>-<env>-cin). At least /26, no delegation, and no NSG (Azure does not allow one on it).
+azure_firewall_subnet_address_prefix = "10.30.1.0/26"
 
 # One NSG per subnet key, with no extra rules for now (Azure's defaults: VNet traffic allowed, Internet inbound denied).
 # Add rules here as services need them, e.g. the Container Apps rules for cae.
@@ -29,6 +67,36 @@ network_security_groups = {
   vm     = {}
   agents = {}
   cae    = {}
+  aci    = {}
+  app    = {}
+  func   = {}
+  aks    = {}
+
+  # Application Gateway v2 needs these inbound rules on its subnet (Azure's default rules already allow the load balancer).
+  agw = {
+    rules = {
+      allow-gateway-manager = {
+        priority                     = 100
+        direction                    = "Inbound"
+        access                       = "Allow"
+        protocol                     = "Tcp"
+        destination_port_ranges      = ["65200-65535"] # infrastructure ports for the v2 SKU
+        source_address_prefixes      = ["GatewayManager"]
+        destination_address_prefixes = ["*"]
+        description                  = "Azure management traffic to Application Gateway v2"
+      }
+      allow-https-http-inbound = {
+        priority                     = 110
+        direction                    = "Inbound"
+        access                       = "Allow"
+        protocol                     = "Tcp"
+        destination_port_ranges      = ["80", "443"]
+        source_address_prefixes      = ["Internet"]
+        destination_address_prefixes = ["*"]
+        description                  = "Client traffic to the public frontend"
+      }
+    }
+  }
 }
 
 tags = {

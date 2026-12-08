@@ -51,7 +51,7 @@ variable "address_space" {
 }
 
 variable "subnets" {
-  description = "Subnets keyed by role (pe, cae, vm, agents). Same shape as the virtual-network module's subnets variable."
+  description = "Subnets keyed by role (pe, cae, vm, agents, agw, aci, app, func, aks). Same shape as the virtual-network module's subnets variable."
   type = map(object({
     address_prefix = string
     delegation = optional(object({
@@ -64,8 +64,18 @@ variable "subnets" {
   }))
 }
 
+variable "azure_firewall_subnet_address_prefix" {
+  description = "CIDR of the subnet named exactly AzureFirewallSubnet (Azure fixes the name). At least /26, inside the VNet. It has no delegation and no NSG."
+  type        = string
+
+  validation {
+    condition     = can(cidrhost(var.azure_firewall_subnet_address_prefix, 0)) && tonumber(split("/", var.azure_firewall_subnet_address_prefix)[1]) <= 26
+    error_message = "azure_firewall_subnet_address_prefix must be a valid CIDR block of /26 or larger."
+  }
+}
+
 variable "network_security_groups" {
-  description = "NSGs keyed by subnet key (pe, cae, vm, agents), each with an optional map of rules. Same shape as the network-security-group module's variable. An empty rules map keeps Azure's default rules."
+  description = "NSGs keyed by subnet key (pe, cae, vm, agents, agw, aci, app, func, aks), each with an optional map of rules. Same shape as the network-security-group module's variable. An empty rules map keeps Azure's default rules."
   type = map(object({
     rules = optional(map(object({
       priority                     = number
