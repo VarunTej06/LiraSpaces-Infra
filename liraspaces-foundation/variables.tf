@@ -64,13 +64,33 @@ variable "subnets" {
   }))
 }
 
-variable "azure_firewall_subnet_address_prefix" {
-  description = "CIDR of the subnet named exactly AzureFirewallSubnet (Azure fixes the name). At least /26, inside the VNet. It has no delegation and no NSG."
-  type        = string
+variable "special_subnets" {
+  description = <<-EOT
+    Subnets whose NAME Azure fixes, keyed by that exact name (the subnets variable builds names as snet-lira-<key>-<env>-cin, so these cannot go there).
+    Allowed keys: AzureFirewallSubnet, AzureFirewallManagementSubnet, AzureBastionSubnet, GatewaySubnet, RouteServerSubnet.
+    address_prefix: a CIDR inside the VNet; the smallest size Azure allows is /26 for AzureFirewallSubnet, AzureFirewallManagementSubnet and AzureBastionSubnet, and /27 for GatewaySubnet and RouteServerSubnet.
+    No delegation and no NSG is attached to these subnets. An empty map creates none.
+  EOT
+  type = map(object({
+    address_prefix = string
+  }))
 
   validation {
-    condition     = can(cidrhost(var.azure_firewall_subnet_address_prefix, 0)) && tonumber(split("/", var.azure_firewall_subnet_address_prefix)[1]) <= 26
-    error_message = "azure_firewall_subnet_address_prefix must be a valid CIDR block of /26 or larger."
+    condition     = alltrue([for k in keys(var.special_subnets) : contains(["AzureFirewallSubnet", "AzureFirewallManagementSubnet", "AzureBastionSubnet", "GatewaySubnet", "RouteServerSubnet"], k)])
+    error_message = "special_subnets keys must be one of: AzureFirewallSubnet, AzureFirewallManagementSubnet, AzureBastionSubnet, GatewaySubnet, RouteServerSubnet."
+  }
+
+  validation {
+    condition     = alltrue([for s in values(var.special_subnets) : can(cidrhost(s.address_prefix, 0))])
+    error_message = "Every special subnet address_prefix must be a valid CIDR block such as 10.10.1.0/26."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, s in var.special_subnets :
+      tonumber(split("/", s.address_prefix)[1]) <= (contains(["GatewaySubnet", "RouteServerSubnet"], k) ? 27 : 26)
+    ])
+    error_message = "AzureFirewallSubnet, AzureFirewallManagementSubnet and AzureBastionSubnet must be /26 or larger; GatewaySubnet and RouteServerSubnet /27 or larger."
   }
 }
 

@@ -44,7 +44,7 @@ After the first apply, copy `terraform output` into the dev table in `CONTRIBUTI
 | `environment` | `dev` or `prod` |
 | `address_space` | VNet CIDR blocks |
 | `subnets` | Map keyed by `pe`, `cae`, `vm`, `agents`, `agw`, `aci`, `app`, `func`, `aks` (see the `virtual-network` module) |
-| `azure_firewall_subnet_address_prefix` | CIDR of `AzureFirewallSubnet`, /26 or larger |
+| `special_subnets` | Subnets whose name Azure fixes, keyed by that name: `AzureFirewallSubnet`, `AzureFirewallManagementSubnet`, `AzureBastionSubnet`, `GatewaySubnet`, `RouteServerSubnet`; `address_prefix` /26 or larger (/27 for the last two); no NSG |
 | `subscription_id` | Subscription id (not a secret), in each env tfvars |
 | `network_security_groups` | NSGs keyed by subnet key (not for `AzureFirewallSubnet`), each with optional `rules` (see the `network-security-group` module) |
 | `resource_group_lock_enabled` | Lock on the resource group; `false` while testing |
@@ -53,7 +53,7 @@ After the first apply, copy `terraform output` into the dev table in `CONTRIBUTI
 
 ## Outputs
 
-`resource_group_name`, `vnet_name`, `vnet_id`, `subnet_ids` (keyed by `pe`, `cae`, `vm`, `agents`, `agw`, `aci`, `app`, `func`, `aks`) and `firewall_subnet_id` (`AzureFirewallSubnet`).
+`resource_group_name`, `vnet_name`, `vnet_id`, `subnet_ids` (keyed by `pe`, `cae`, `vm`, `agents`, `agw`, `aci`, `app`, `func`, `aks`) and `special_subnet_ids`, `firewall_subnet_id` (`AzureFirewallSubnet`).
 
 ## Later
 

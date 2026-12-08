@@ -56,9 +56,12 @@ subnets = {
   aks = { address_prefix = "10.10.2.64/26" }
 }
 
-# AzureFirewallSubnet: the name is fixed by Azure, so it is not in the subnets map (names there are built as
-# snet-lira-<key>-<env>-cin). At least /26, no delegation, and no NSG (Azure does not allow one on it).
-azure_firewall_subnet_address_prefix = "10.10.1.0/26"
+# Subnets whose name Azure fixes, keyed by that exact name (not in the subnets map, whose names are built as
+# snet-lira-<key>-<env>-cin). Allowed keys: AzureFirewallSubnet, AzureFirewallManagementSubnet, AzureBastionSubnet,
+# GatewaySubnet, RouteServerSubnet. At least /26 (/27 for GatewaySubnet and RouteServerSubnet); no NSG, no delegation.
+special_subnets = {
+  AzureFirewallSubnet = { address_prefix = "10.10.1.0/26" }
+}
 
 # One NSG per subnet key, with no extra rules for now (Azure's defaults: VNet traffic allowed, Internet inbound denied).
 # Add rules here as services need them, e.g. the Container Apps rules for cae.
