@@ -31,4 +31,5 @@ Last updated: 8 Dec 2026 (end of day, after bootstrap and foundation dev were ap
 - Hard-coded values remain in `liraspaces-foundation` (`TerraformRoot` tag etc.): variabilize like the bootstrap if wanted.
 - Owner to confirm the last friend (guest invite, group, action group, MFA); screenshots in the two Word guides; send the WhatsApp message to testers; test notification from the action group.
 - No PR template, Dependabot config, pre-commit or CI workflows; Dependabot alerts, secret scanning and push protection not confirmed on.
+- `NetworkWatcherRG` (with `NetworkWatcher_centralindia`) is created by Azure itself when the first VNet appears in a region. It is not in Terraform state, has a fixed name and no tags; leave it alone and do not delete it (flow logs use it later).
 - Trial subscription: limited credit and time; destroy after each test. Lira tickets not assigned for the newer modules.
