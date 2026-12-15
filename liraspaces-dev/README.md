@@ -34,7 +34,7 @@ terraform apply -var-file=env/terraform.tfvars
 | `module.key_vault` | `infra-modules/key-vault` | `kv-lira-dev-cin`, private, purge protection off in dev; the caller gets Secrets Officer |
 | `module.identity` | `infra-modules/identity` | `id-lira-api-dev-cin` with Key Vault Secrets User and Blob Data Contributor (attachments) |
 | `module.container_registry` | `infra-modules/container-registry` | `acrliradevcin`, Standard and public (dev only, cost: login and role only, no IP rules, no private endpoint); AcrPull for the identity |
-| `module.postgresql` | `infra-modules/postgresql-flexible` | `psql-lira-dev-cin`, Burstable B1ms, PostgreSQL 16, private; the password is generated and kept in Key Vault |
+| `module.postgresql` | `infra-modules/postgresql-flexible` | `psql-lira-dev-cin`, General Purpose D2ds_v4 (B1ms is refused on this subscription; stop the server when idle), PostgreSQL 16, private; the password is generated and kept in Key Vault |
 | `module.private_dns_zone`, `module.private_endpoint` | `private-dns-zone`, `private-endpoint` | Four privatelink zones; endpoints for Key Vault, PostgreSQL and the two storage accounts (blob, queue); none for the registry |
 | `module.monitor_diagnostics` | `infra-modules/monitor-diagnostics` | Key Vault, PostgreSQL and registry logs and metrics to Log Analytics |
 | `module.container_apps` | `infra-modules/container-apps` | `cae-lira-dev-cin` (external); `ca-lira-web` (public) and `ca-lira-api` (internal) only when `create_container_apps` is true. The API's `DATABASE_URL` is a Key Vault reference to the secret `database-url` |
@@ -108,7 +108,7 @@ Logs: the console and system logs of both apps go to the Log Analytics workspace
 | `bootstrap_public_access` | Allow `allowed_ip_addresses` through the Key Vault and storage firewalls, for a laptop apply | `false` |
 | `allowed_ip_addresses` | Firewall IPs, passed as `TF_VAR_allowed_ip_addresses` (never committed) | `[]` |
 | `subscription_id` | Subscription id (not a secret) | in `env/terraform.tfvars` |
-| `vm_size`, `vm_admin_ssh_public_key` | Deployment VM size and SSH public key (`TF_VAR_vm_admin_ssh_public_key`) | `Standard_B2s`, none |
+| `vm_size`, `vm_admin_ssh_public_key` | Deployment VM size and SSH public key (`TF_VAR_vm_admin_ssh_public_key`) | `Standard_B2s_v2`, none |
 | `create_container_apps`, `web_image_tag`, `api_image_tag` | Make the two apps once the images are pushed and `database-url` exists | `false`, `dev`, `dev` |
 | `enable_web_custom_domain`, `web_custom_domain` | Bind a custom host name with a managed certificate (pass 3) | `false`, `dev.liraspaces.com` |
 | `create_scan_subscription` | Create the Event Grid subscription (second apply) | `false` |

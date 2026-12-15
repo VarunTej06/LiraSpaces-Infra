@@ -109,7 +109,7 @@ variable "alert_email_receivers" {
 variable "vm_size" {
   description = "Size of the deployment VM. B2s is the cheapest size that runs Docker comfortably."
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_B2s_v2"
 }
 
 variable "vm_admin_ssh_public_key" {
