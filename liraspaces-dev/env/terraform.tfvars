@@ -35,7 +35,7 @@ scan_api_audience = "api://309ad858-f44d-4456-a4ec-b633ce1468da" # Application I
 
 # Alert receivers are never committed: $env:TF_VAR_alert_email_receivers = '{"name":"address"}'
 
-# Container apps: false until the images liraspaces-web and liraspaces-api are pushed, and the secret database-url exists, to acrliradevcin from the deployment VM.
-create_container_apps = false
+# Container apps: true now (15 Dec 2026): the images liraspaces-web and liraspaces-api are in acrliradevcin and the secret database-url exists. Set false to remove the apps.
+create_container_apps = true
 web_image_tag         = "dev"
 api_image_tag         = "dev"
