@@ -519,29 +519,18 @@ module "alerts" {
 # Group 6: custom domain of the web app (step 3, after the apps exist and DNS is set)
 # ---------------------------------------------------------------------------
 
-# Azure-managed certificate for the custom domain. Azure checks the CNAME and asuid TXT records first,
-# so the records must exist before enable_web_custom_domain is turned on.
-resource "azurerm_container_app_environment_managed_certificate" "web_managed_certificate" {
-  count = var.enable_web_custom_domain && var.create_container_apps ? 1 : 0
-
-  name                         = "cert-lira-web-${var.environment}-${var.location_short}"
-  container_app_environment_id = module.container_apps.environment_id
-  subject_name                 = var.web_custom_domain
-  domain_control_validation    = "CNAME"
-  tags                         = local.common_tags
-
-  lifecycle {
-    # CreatedDate comes from timestamp(); ignoring it keeps later plans clean.
-    ignore_changes = [tags["CreatedDate"]]
-  }
-}
-
-# Binds the host name to ca-lira-web with that certificate (SNI).
+# Adds the host name to ca-lira-web. Azure checks the CNAME and asuid TXT records first, so they must exist.
+# The managed certificate can only be issued for a host name that is already on the app, and the provider cannot
+# do both in one apply (a dependency loop), so the certificate and its SNI binding are made once afterwards with
+# `az containerapp hostname bind` (see the dev README, pass 3). Azure renews that certificate itself.
 resource "azurerm_container_app_custom_domain" "web_custom_domain" {
   count = var.enable_web_custom_domain && var.create_container_apps ? 1 : 0
 
-  name                                     = var.web_custom_domain
-  container_app_id                         = module.container_apps.app_ids["web"]
-  container_app_environment_certificate_id = azurerm_container_app_environment_managed_certificate.web_managed_certificate[0].id
-  certificate_binding_type                 = "SniEnabled"
+  name             = var.web_custom_domain
+  container_app_id = module.container_apps.app_ids["web"]
+
+  lifecycle {
+    # The certificate binding is set outside Terraform (az containerapp hostname bind); do not undo it.
+    ignore_changes = [certificate_binding_type, container_app_environment_certificate_id]
+  }
 }

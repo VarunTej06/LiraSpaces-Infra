@@ -83,7 +83,8 @@ Everything except the web app is private, so Terraform running on a laptop canno
 **Pass 3: the custom domain `dev.liraspaces.com` (optional, after pass 2)**
 8. Read the two outputs `web_default_fqdn` and `custom_domain_verification_id`.
 9. In the DNS of `liraspaces.com` (the owner's hosting provider) add: a `CNAME` record named `dev` pointing to `web_default_fqdn`, and a `TXT` record named `asuid.dev` with the value of `custom_domain_verification_id`. Wait until both answer (`nslookup`).
-10. Set `enable_web_custom_domain = true` and apply. Azure issues a managed certificate and binds `dev.liraspaces.com` to `ca-lira-web-dev-cin`. `ALLOWED_ORIGINS` becomes `https://dev.liraspaces.com`, so the API revision restarts. Steps 8 to 10 were planned but not applied: check the certificate step on the first real run.
+10. Set `enable_web_custom_domain = true` (in `env/terraform.tfvars`) and apply. This adds the host name `dev.liraspaces.com` to `ca-lira-web-dev-cin`, and `ALLOWED_ORIGINS` becomes `https://dev.liraspaces.com` (the API revision restarts).
+11. Issue the certificate and bind it, once: `az containerapp hostname bind -g rg-lira-dev-cin -n ca-lira-web-dev-cin --environment cae-lira-dev-cin --hostname dev.liraspaces.com --validation-method CNAME`. Azure creates a managed certificate (a few minutes) and renews it. It is not in Terraform state.
 
 Logs: the console and system logs of both apps go to the Log Analytics workspace (diagnostic setting `diag-lira-cae-dev-cin`). In the workspace, query the tables `ContainerAppConsoleLogs_CL` and `ContainerAppSystemLogs_CL`.
 

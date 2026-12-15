@@ -39,3 +39,7 @@ scan_api_audience = "api://309ad858-f44d-4456-a4ec-b633ce1468da" # Application I
 create_container_apps = true
 web_image_tag         = "dev"
 api_image_tag         = "dev"
+
+# Custom domain of the web app (pass 3, 15 Dec 2026): the CNAME dev and the TXT asuid.dev records exist at the DNS host.
+enable_web_custom_domain = true
+web_custom_domain        = "dev.liraspaces.com"
