@@ -129,6 +129,16 @@ variable "vm_admin_ssh_public_key" {
   }
 }
 
+variable "google_client_id" {
+  description = "Client id of the Google OAuth client the API uses for Google sign-in and the connected Google account (an identifier, not a secret). The client secret and TOKEN_ENCRYPTION_KEY come from the Key Vault secrets google-client-secret and token-encryption-key; the API needs all four together."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]+-[a-z0-9]+[.]apps[.]googleusercontent[.]com$", var.google_client_id))
+    error_message = "google_client_id must look like 123456789-abc123.apps.googleusercontent.com."
+  }
+}
+
 variable "create_container_apps" {
   description = "false (default): only the Container Apps environment is made. true: also ca-lira-web and ca-lira-api, after their images are pushed to the registry (lira-web and lira-api, with the tags below)."
   type        = bool

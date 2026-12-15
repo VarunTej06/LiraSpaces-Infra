@@ -97,6 +97,7 @@ Logs: the console and system logs of both apps go to the Log Analytics workspace
 - The Container Apps environment is external: only `ca-lira-web` is public, on its default address (DESIGN.md, 15 Dec 2026; Front Door later). `ca-lira-api` is internal. No private DNS zone is needed for the default domain. Images `liraspaces-web` and `liraspaces-api`, both on port 8080 (`locals.tf`).
 - Application Insights private link scope is future scope.
 - `TRUST_PROXY_HOPS` is 3 (decided 15 Dec 2026): platform edge, nginx in the web app, platform edge. The default of 1 made every user look like the internal address. Add one when Front Door is put in front.
+- **Google sign-in (15 Dec 2026):** `ca-lira-api-dev-cin` gets `GOOGLE_CLIENT_ID` (variable `google_client_id`), `GOOGLE_REDIRECT_URI` (`<web origin>/api/google/callback`) and the secrets `GOOGLE_CLIENT_SECRET` and `TOKEN_ENCRYPTION_KEY`, read from the Key Vault secrets `google-client-secret` and `token-encryption-key` (made by hand; Terraform builds only their addresses and never reads the values; the API's identity reads them). Needs, outside Terraform: both secrets exist (the key is 32 bytes in base64), and the Google OAuth client lists both `https://dev.liraspaces.com/api/auth/google/callback` (sign-in) and `https://dev.liraspaces.com/api/google/callback` (connected account). Check afterwards: `https://dev.liraspaces.com/api/auth/providers` answers `google: true`. Adding the settings makes a new API revision; the old one stays live until the new one is healthy.
 - Open: the Container Apps environment sends no console logs anywhere (`logs_destination = "azure-monitor"` has no diagnostic setting yet).
 - Alerts left for later: poison queue depth (the storage queue metric has no per-queue filter).
 
@@ -111,6 +112,7 @@ Logs: the console and system logs of both apps go to the Log Analytics workspace
 | `subscription_id` | Subscription id (not a secret) | in `env/terraform.tfvars` |
 | `create_deployment_vm` | Make the deployment VM and its roles (off for now: the owner deploys from a laptop) | `false` |
 | `vm_size`, `vm_admin_ssh_public_key` | Deployment VM size and SSH public key, needed only when the VM is on (`TF_VAR_vm_admin_ssh_public_key`) | `Standard_B2s_v2`, none |
+| `google_client_id` | Google OAuth client id (not a secret), set in `env/terraform.tfvars` | none (required) |
 | `create_container_apps`, `web_image_tag`, `api_image_tag` | Make the two apps once the images are pushed and `database-url` exists | `false`, `dev`, `dev` |
 | `enable_web_custom_domain`, `web_custom_domain` | Bind a custom host name with a managed certificate (pass 3) | `false`, `dev.liraspaces.com` |
 | `create_scan_subscription` | Create the Event Grid subscription (second apply) | `false` |

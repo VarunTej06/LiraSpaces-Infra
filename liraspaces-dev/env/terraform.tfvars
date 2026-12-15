@@ -40,6 +40,10 @@ create_container_apps = true
 web_image_tag         = "dev"
 api_image_tag         = "dev"
 
+# Google sign-in: the OAuth client id (an identifier, not a secret). The client secret and the token key are Key Vault
+# secrets (google-client-secret, token-encryption-key) read by the API's identity.
+google_client_id = "258895473399-ppfpe00ptve9kd0jntv2ssj0tuio6gmv.apps.googleusercontent.com"
+
 # Custom domain of the web app (pass 3, 15 Dec 2026): the CNAME dev and the TXT asuid.dev records exist at the DNS host.
 enable_web_custom_domain = true
 web_custom_domain        = "dev.liraspaces.com"

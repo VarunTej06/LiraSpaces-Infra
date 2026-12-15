@@ -42,6 +42,11 @@ locals {
   # so only the address is built here and Terraform never reads the value.
   database_url_secret_id = "${trimsuffix(module.key_vault.vault_uri, "/")}/secrets/database-url"
 
+  # The versionless addresses of the Google secrets, created by hand in Key Vault. Only the addresses are built here:
+  # Terraform never reads or stores the values.
+  google_client_secret_secret_id = "${trimsuffix(module.key_vault.vault_uri, "/")}/secrets/google-client-secret"
+  token_encryption_key_secret_id = "${trimsuffix(module.key_vault.vault_uri, "/")}/secrets/token-encryption-key"
+
   # What the API reads (api/src/config.ts in the Lira repo). DATABASE_SSL stays at its default (require).
   # ALLOWED_ORIGINS is the web app's public origin (scheme and host only). No STORAGE_* or SCAN_* yet (stage 5).
   api_env = {
@@ -51,6 +56,10 @@ locals {
     # Proxies in front of the API: platform edge, nginx in the web app, platform edge. Found by the first smoke test
     # (with 1 the API saw only the internal address). Add one when Front Door is put in front.
     TRUST_PROXY_HOPS = "3"
+    # Google: all four settings must be set together (the other two are the secrets below). This redirect address is the
+    # connected-account callback; the sign-in callback is built by the API as <first ALLOWED_ORIGINS>/api/auth/google/callback.
+    GOOGLE_CLIENT_ID    = var.google_client_id
+    GOOGLE_REDIRECT_URI = "${local.web_origin}/api/google/callback"
   }
 
   # The web app (nginx) proxies to the API by its app name inside the environment. STORAGE_ORIGIN stays empty
@@ -82,6 +91,16 @@ locals {
         appinsights-connection-string = {
           env_name            = "APPLICATIONINSIGHTS_CONNECTION_STRING"
           key_vault_secret_id = module.app_insights.connection_string_secret_id
+          identity_id         = module.identity.identity_ids["api"]
+        }
+        google-client-secret = {
+          env_name            = "GOOGLE_CLIENT_SECRET"
+          key_vault_secret_id = local.google_client_secret_secret_id
+          identity_id         = module.identity.identity_ids["api"]
+        }
+        token-encryption-key = {
+          env_name            = "TOKEN_ENCRYPTION_KEY"
+          key_vault_secret_id = local.token_encryption_key_secret_id
           identity_id         = module.identity.identity_ids["api"]
         }
       }
