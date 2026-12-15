@@ -197,6 +197,7 @@ locals {
       scan_queue_reader           = { scope = local.scan_queue_scope, role = "Storage Queue Data Reader" }
       scan_queue_processor        = { scope = local.scan_queue_scope, role = "Storage Queue Data Message Processor" }
       poison_queue_sender         = { scope = local.scan_poison_queue_scope, role = "Storage Queue Data Message Sender" }
+      key_vault_secrets_user      = { scope = module.key_vault.id, role = "Key Vault Secrets User" } # reads the Application Insights connection string reference
     },
     {
       for c in local.attachments_containers : "attachments_${c}_blob_contributor" => {

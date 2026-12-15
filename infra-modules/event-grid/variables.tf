@@ -56,7 +56,7 @@ variable "resource_group_name" {
 # ---------- Topic settings ----------
 
 variable "public_network_access_enabled" {
-  description = "Allow the topic to be reached from the public internet. Off by default. UNCONFIRMED whether Defender for Storage can publish to a topic with public access off: flip to true if the first test shows no events."
+  description = "Allow the topic to be reached from the public internet. Off by default. Defender for Storage cannot publish to a topic with public access off (first scan test, 15 Dec 2026: ClientIPRejected), so dev sets this to true; prod is an open decision."
   type        = bool
   default     = false
 }

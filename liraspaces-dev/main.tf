@@ -85,6 +85,10 @@ module "event_grid" {
   # False on the first apply: the topic identity needs its roles before the subscription exists.
   create_event_subscription = var.create_scan_subscription
 
+  # Public in dev: Defender for Storage publishes from Microsoft's side and a private topic refused it
+  # (ClientIPRejected, first scan test 15 Dec 2026). Local auth stays off. Prod: open decision (DESIGN.md).
+  public_network_access_enabled = true
+
   tags = local.common_tags
 }
 
@@ -413,9 +417,9 @@ module "function_app" {
   # functions and a deploy needs an Entra login. VNet integration stays, to reach its private storage. Prod is private.
   public_network_access_enabled = true
 
-  # No connection string: the function module takes it as plain text, which would land in state.
-  # Telemetry for the Function comes later (Key Vault reference). The funcfail alert stays quiet until then.
-  application_insights_connection_string = null
+  # A Key Vault reference, not the string itself, so the secret never lands in state. The Function identity
+  # has Key Vault Secrets User (function_roles) and reaches the private vault through its VNet integration.
+  application_insights_connection_string = "@Microsoft.KeyVault(SecretUri=${module.app_insights.connection_string_secret_id})"
 
   app_settings = {
     ATTACHMENTS_ACCOUNT_URL    = "https://${module.attachments_storage.name}.blob.core.windows.net"
