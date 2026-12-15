@@ -129,22 +129,22 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 
 | Module | Purpose | Author | Ticket | Status |
 |---|---|---|---|---|
-| `resource-group` | Resource group with optional lock | Varun Tej | LTF-8 | Drafted, validated, not applied |
-| `virtual-network` | VNet and subnets, with optional NSG association | Varun Tej | LTF-9 | Drafted, validated, not applied |
-| `network-security-group` | NSGs and their rules, one per subnet key | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `storage-account` | Secure blob storage and containers | Varun Tej | LTF-10 | Drafted, validated, not applied |
-| `private-dns-zone` | `privatelink.*` zones linked to VNets | Varun Tej | LTF-24 | Drafted, validated, not applied |
-| `private-endpoint` | Private endpoint with DNS zone group | Varun Tej | LTF-25 | Drafted, validated, not applied |
-| `key-vault` | Secrets | Varun Tej | LTF-11 | Drafted, validated, not applied |
-| `container-registry` | Web and API images | Varun Tej | LTF-12 | Drafted, validated, not applied |
-| `identity` | Managed identities and roles | Varun Tej | LTF-13 | Drafted, validated, not applied |
-| `virtual-machine` | Self-hosted deployment agent | Varun Tej | LTF-14 | Drafted, validated, not applied |
-| `postgresql-flexible` | PostgreSQL 16 | Varun Tej | LTF-15 | Drafted, validated, not applied |
-| `container-apps` | Environment and apps | Varun Tej | LTF-16 | Drafted, validated, not applied |
-| `log-analytics` | Log workspace | Varun Tej | LTF-18 | Drafted, validated, not applied |
-| `app-insights` | Application Insights | Varun Tej | LTF-19 | Drafted, validated, not applied |
-| `monitor-diagnostics` | Diagnostic settings | Varun Tej | LTF-20 | Drafted, validated, not applied |
-| `alerts` | Alerts and action group | Varun Tej | LTF-21 | Drafted, validated, not applied |
+| `resource-group` | Resource group with optional lock | Varun Tej | LTF-8 | Applied (foundation, 8 Dec 2026) |
+| `virtual-network` | VNet and subnets, with optional NSG association | Varun Tej | LTF-9 | Applied (foundation, 8 Dec 2026) |
+| `network-security-group` | NSGs and their rules, one per subnet key | Varun Tej | to be assigned | Applied (foundation, 8 Dec 2026) |
+| `storage-account` | Secure blob storage and containers | Varun Tej | LTF-10 | Applied (state and dev attachments and Function storage) |
+| `private-dns-zone` | `privatelink.*` zones linked to VNets | Varun Tej | LTF-24 | Applied in dev (15 Dec 2026) |
+| `private-endpoint` | Private endpoint with DNS zone group | Varun Tej | LTF-25 | Applied in dev (15 Dec 2026) |
+| `key-vault` | Secrets | Varun Tej | LTF-11 | Applied in dev (15 Dec 2026) |
+| `container-registry` | Web and API images | Varun Tej | LTF-12 | Applied in dev (15 Dec 2026) |
+| `identity` | Managed identities and roles | Varun Tej | LTF-13 | Applied in dev (15 Dec 2026) |
+| `virtual-machine` | Self-hosted deployment agent | Varun Tej | LTF-14 | Coded in the dev root, off by default (`create_deployment_vm`) |
+| `postgresql-flexible` | PostgreSQL 16 | Varun Tej | LTF-15 | Applied in dev (15 Dec 2026) |
+| `container-apps` | Environment and apps | Varun Tej | LTF-16 | Applied in dev (15 Dec 2026) |
+| `log-analytics` | Log workspace | Varun Tej | LTF-18 | Applied in dev (15 Dec 2026) |
+| `app-insights` | Application Insights | Varun Tej | LTF-19 | Applied in dev (15 Dec 2026) |
+| `monitor-diagnostics` | Diagnostic settings | Varun Tej | LTF-20 | Applied in dev (15 Dec 2026) |
+| `alerts` | Alerts and action group | Varun Tej | LTF-21 | Applied in dev (15 Dec 2026) |
 | `communication-services` | Email for account confirmation and password reset | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `front-door` | One entry point for the site | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `waf-policy` | Web application firewall rules for Front Door | Varun Tej | to be assigned | Drafted, validated, not applied |
@@ -152,12 +152,12 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 | `azure-firewall` | Azure Firewall (Premium by default) with policy and rules | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `application-gateway` | Application Gateway WAF_v2 with its WAF policy | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `container-instances` | Container groups, private address by default | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `function-app` | Linux function app, private by default; plan by `sku_name`: Elastic Premium, Premium v3 or Flex Consumption (`FC1`) | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `function-app` | Linux function app, private by default; plan by `sku_name`: Elastic Premium, Premium v3 or Flex Consumption (`FC1`) | Varun Tej | to be assigned | Applied in dev (15 Dec 2026), code deployed |
 | `logic-app` | Logic App Standard on a Workflow Standard plan, private by default | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `app-service` | Linux web app on a Premium v3 plan, private by default | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `aks` | Kubernetes cluster (Standard tier, three zones), private API by default | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `defender-storage` | Defender for Storage malware scanning on one storage account | Varun Tej | to be assigned | Drafted, validated, not applied |
-| `event-grid` | Event Grid topic, scan-result queue and dead-letter | Varun Tej | to be assigned | Drafted, validated, not applied |
+| `defender-storage` | Defender for Storage malware scanning on one storage account | Varun Tej | to be assigned | Applied in dev (15 Dec 2026) |
+| `event-grid` | Event Grid topic, scan-result queue and dead-letter | Varun Tej | to be assigned | Applied in dev (15 Dec 2026) |
 
 ## Prerequisites
 
