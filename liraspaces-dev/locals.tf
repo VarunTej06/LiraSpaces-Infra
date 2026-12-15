@@ -98,6 +98,7 @@ locals {
       image            = "${module.container_registry.login_server}/liraspaces-api:${var.api_image_tag}"
       target_port      = local.app_port
       external_ingress = false # reached by the web app only
+      min_replicas     = 1     # no scale to zero: a cold start outlasted the web proxy's 60 s timeout (504 on sign-up)
       identity_ids     = [module.identity.identity_ids["api"]]
       env              = local.api_env
       secrets = {
