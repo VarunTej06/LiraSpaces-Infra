@@ -10,17 +10,17 @@ output "attachments_storage_account_id" {
 
 output "function_storage_account_name" {
   description = "Name of the Function's storage account (queues, dead-letter and deployment containers)."
-  value       = module.function_storage.name
+  value       = one(module.function_storage[*].name)
 }
 
 output "event_grid_topic_name" {
   description = "Name of the Event Grid topic Defender for Storage publishes scan results to."
-  value       = module.event_grid.topic_name
+  value       = one(module.event_grid[*].topic_name)
 }
 
 output "function_app_name" {
   description = "Name of the scan Function app."
-  value       = module.function_app.name
+  value       = one(module.function_app[*].name)
 }
 
 output "action_group_id" {
@@ -32,7 +32,7 @@ output "action_group_id" {
 # = the tenant id and SCAN_API_AUDIENCE = var.scan_api_audience) once container-apps is added here.
 output "scan_function_principal_id" {
   description = "Object id of the scan Function's system-assigned identity (for the API's SCAN_FUNCTION_PRINCIPAL_ID)."
-  value       = module.function_app.principal_id
+  value       = one(module.function_app[*].principal_id)
 }
 
 output "key_vault_name" {
@@ -68,5 +68,10 @@ output "virtual_machine_name" {
 output "app_identity_client_id" {
   description = "Client id of id-lira-api-dev-cin (an identifier, not a secret)."
   value       = module.identity.client_ids["api"]
+}
+
+output "web_origin" {
+  description = "Public https address of the web app (the origin the API allows). Known once the Container Apps environment exists."
+  value       = local.web_origin
 }
 

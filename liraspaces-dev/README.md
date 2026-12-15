@@ -33,12 +33,12 @@ terraform apply -var-file=env/terraform.tfvars
 | `module.log_analytics`, `module.app_insights` | `log-analytics`, `app-insights` | `log-lira-dev-cin` (1 GB a day cap), `appi-lira-dev-cin` (public ingestion and local auth ON in dev; connection string stored in Key Vault) |
 | `module.key_vault` | `infra-modules/key-vault` | `kv-lira-dev-cin`, private, purge protection off in dev; the caller gets Secrets Officer |
 | `module.identity` | `infra-modules/identity` | `id-lira-api-dev-cin` with Key Vault Secrets User and Blob Data Contributor (attachments) |
-| `module.container_registry` | `infra-modules/container-registry` | `acrliradevcin`, Premium, private; AcrPull for the identity |
+| `module.container_registry` | `infra-modules/container-registry` | `acrliradevcin`, Premium, private (public with the allowed IPs only during a laptop apply); AcrPull for the identity |
 | `module.postgresql` | `infra-modules/postgresql-flexible` | `psql-lira-dev-cin`, Burstable B1ms, PostgreSQL 16, private; the password is generated and kept in Key Vault |
 | `module.private_dns_zone`, `module.private_endpoint` | `private-dns-zone`, `private-endpoint` | Five privatelink zones; endpoints for Key Vault, registry, PostgreSQL and the two storage accounts (blob, queue) |
 | `module.monitor_diagnostics` | `infra-modules/monitor-diagnostics` | Key Vault, PostgreSQL and registry logs and metrics to Log Analytics |
-| `module.container_apps` | `infra-modules/container-apps` | `cae-lira-dev-cin` (internal); `ca-lira-web` and `ca-lira-api` only when `create_container_apps` is true |
-| `module.virtual_machine` | `infra-modules/virtual-machine` | `vm-lira-agent-dev-cin`, no public address; pushes images (AcrPush) |
+| `module.container_apps` | `infra-modules/container-apps` | `cae-lira-dev-cin` (external); `ca-lira-web` (public) and `ca-lira-api` (internal) only when `create_container_apps` is true. The API's `DATABASE_URL` is a Key Vault reference to the secret `database-url` |
+| `module.virtual_machine` | `infra-modules/virtual-machine` | `vm-lira-agent-dev-cin`, no public address; cloud-init installs Docker, Node 22 and the Azure CLI; AcrPush and Key Vault Secrets Officer |
 | `module.function_app` | `infra-modules/function-app` (`sku_name = "FC1"`) | `func-lira-scan-dev-cin`, Flex Consumption, Node 22, private, VNet-integrated |
 | `azurerm_role_assignment.function_role_assignment`, `.event_grid_role_assignment` | root | The roles below |
 | `module.alerts` | `infra-modules/alerts` | Action group, dead-letter and PostgreSQL CPU metric alerts, Function failure and API 5xx log alerts |
@@ -58,23 +58,38 @@ Upload to `attachments` -> Defender for Storage scans -> Event Grid topic -> que
 | Event Grid topic | Storage Queue Data Message Sender | queue `scan-results` |
 | Event Grid topic | Storage Blob Data Contributor | container `scan-deadletter` |
 
-### Apply order
+### Apply order (the first deploy)
 
-Everything is private, so Terraform cannot write Key Vault secrets, queues or containers from a laptop. Three switches control the order:
+Everything except the web app is private, so Terraform running on a laptop cannot write Key Vault secrets or create storage containers. Switches (in `env/terraform.tfvars` or `-var`): `bootstrap_public_access`, `create_container_apps`, `create_scan_pipeline` (stays false: attachments are stage 5), `create_scan_subscription` (scan pipeline only).
 
-1. **Bootstrap apply from a laptop:** `bootstrap_public_access = true` and `TF_VAR_allowed_ip_addresses='["<ip>"]'`. Key Vault and the two storage accounts accept that IP only. Also set `TF_VAR_vm_admin_ssh_public_key` and `TF_VAR_alert_email_receivers`. `create_scan_subscription = false` and `create_container_apps = false`.
-2. Wait a few minutes for the roles, set `create_scan_subscription = true` and apply again.
-3. Push the images from the VM (`az login --identity`, `az acr login`, `docker push acrliradevcin.azurecr.io/lira-api:dev` and `lira-web:dev`), then set `create_container_apps = true` and apply.
-4. Later runs of Terraform must come from inside the VNet (the VM) once `bootstrap_public_access` is false again: a refresh reads Key Vault secrets over the data plane.
+**Before you start**
+- Roles for the person applying: Owner on `rg-lira-dev-cin`, or Contributor plus Role Based Access Control Administrator (Terraform makes role assignments). Terraform gives the deployer Key Vault Secrets Officer itself. With the scan pipeline on, Defender also needs Security Admin or Owner on the subscription.
+- Resource providers registered (checked 15 Dec 2026): App, Authorization, Compute, ContainerRegistry, DBforPostgreSQL, KeyVault, ManagedIdentity, Network, OperationalInsights, Storage, microsoft.insights. Nothing is missing for the first deploy. Only with `create_scan_pipeline = true`: register `Microsoft.EventGrid`, `Microsoft.Security` and `Microsoft.Web`. `Microsoft.ContainerInstance` and `Microsoft.Logic` are for modules this root does not call.
+- `az login`, then set outside git: `TF_VAR_allowed_ip_addresses='["<your ip>"]'` (add friends' addresses to the list), `TF_VAR_vm_admin_ssh_public_key`, `TF_VAR_alert_email_receivers='{"name":"address"}'`. The state account's firewall must allow your IP.
+
+**Pass 1: the base (laptop)**
+1. `bootstrap_public_access = true`, `create_container_apps = false`. `terraform init`, `plan`, then `apply`. This makes Key Vault, registry, PostgreSQL (database `lira`), identity, private endpoints, the Container Apps environment (external, no apps), Log Analytics, Application Insights, the VM and alerts. The VM installs Docker, Node 22 and the Azure CLI at first boot (a few minutes).
+2. Set `bootstrap_public_access = false` and apply again: Key Vault, the registry and storage close. From now on Terraform must run from inside the VNet (the VM), because a refresh reads Key Vault secrets over the data plane.
+
+**On the VM** (reach it with `az vm run-command invoke`, or the serial console: it has no public address)
+3. `az login --identity`. Copy the Lira source to the VM (git clone, or `scp` through run-command).
+4. Build and push: `az acr login --name acrliradevcin`, then `docker build --build-context database=database -t acrliradevcin.azurecr.io/liraspaces-api:dev api` and `docker build -t acrliradevcin.azurecr.io/liraspaces-web:dev lira-app`, then `docker push` both. The tags must equal `api_image_tag` and `web_image_tag`.
+5. Migrate: read the administrator password from the Key Vault secret made by the PostgreSQL module (`az keyvault secret show`), then `ADMIN_DATABASE_URL=postgres://liraadmin:<pw>@<psql fqdn>:5432/lira?sslmode=require APP_DB_PASSWORD=<new password for lira_app> npm run migrate` in `api` (the database name is `lira`, made by the module; the Lira README shows `postgres`, but the API connects to whichever the URL names).
+6. Write the secret: `az keyvault secret set --vault-name kv-lira-dev-cin --name database-url --value "postgres://lira_app:<pw>@<psql fqdn>:5432/lira"`. Terraform never sees this value.
+
+**Pass 2: the apps (from the VM, or from a laptop with `bootstrap_public_access = true` again)**
+7. `create_container_apps = true`, apply. The web app's address is the output `web_origin` (`https://ca-lira-web-dev-cin.<default domain>`); `ALLOWED_ORIGINS` already uses it. If a revision fails to pull or read a secret right after the roles were created, wait a few minutes and restart the revision.
 
 ### Before the pipeline works
 
-- `api_base_url` and `scan_api_audience` are placeholders in `env/terraform.tfvars`: the owner sets the real public https address and the Entra Application ID URI.
+- `scan_api_audience` (scan pipeline only) is the Application ID URI of the Entra app; the Function's `API_BASE_URL` is the web app's public address (`web_origin`).
 - Set `$env:TF_VAR_alert_email_receivers = '{"name":"address"}'` (never committed).
 - The Function gets no Application Insights connection string yet (the module takes it as plain text, which would land in state). The Function failure alert stays silent until telemetry flows. The API gets it from Key Vault.
 - Event Grid delivery to a storage account with public access off relies on the `AzureServices` firewall bypass. Whether Defender can publish to a topic with public access off is unconfirmed (see the event-grid README).
-- The Container Apps environment is internal: the apps are reachable from the VNet only (Front Door Standard cannot reach them: open decision in DESIGN.md). Image names and ports: `lira-web` and `lira-api` on port 3000 (`locals.tf`).
+- The Container Apps environment is external: only `ca-lira-web` is public, on its default address (DESIGN.md, 15 Dec 2026; Front Door later). `ca-lira-api` is internal. No private DNS zone is needed for the default domain. Images `liraspaces-web` and `liraspaces-api`, both on port 8080 (`locals.tf`).
 - Application Insights private link scope is future scope.
+- Open: `TRUST_PROXY_HOPS` is left at the API's default (1). The path is client, Container Apps ingress, nginx in the web app, ingress, API: the right number is not confirmed.
+- Open: the Container Apps environment sends no console logs anywhere (`logs_destination = "azure-monitor"` has no diagnostic setting yet).
 - Alerts left for later: poison queue depth (the storage queue metric has no per-queue filter).
 
 ## Inputs
@@ -87,14 +102,14 @@ Everything is private, so Terraform cannot write Key Vault secrets, queues or co
 | `allowed_ip_addresses` | Firewall IPs, passed as `TF_VAR_allowed_ip_addresses` (never committed) | `[]` |
 | `subscription_id` | Subscription id (not a secret) | in `env/terraform.tfvars` |
 | `vm_size`, `vm_admin_ssh_public_key` | Deployment VM size and SSH public key (`TF_VAR_vm_admin_ssh_public_key`) | `Standard_B2s`, none |
-| `create_container_apps`, `web_image_tag`, `api_image_tag` | Make the two apps once the images are pushed | `false`, `dev`, `dev` |
+| `create_container_apps`, `web_image_tag`, `api_image_tag` | Make the two apps once the images are pushed and `database-url` exists | `false`, `dev`, `dev` |
 | `create_scan_subscription` | Create the Event Grid subscription (second apply) | `false` |
 | `malware_scanning_cap_gb_per_month` | Defender scan cap, GB a month (`-1` unlimited) | `100` |
-| `api_base_url` | Public https address of the API (placeholder in tfvars) | none |
+| `create_scan_pipeline` | Make the malware-scan pipeline (stage 5; false for the first deploy) | `false` |
 | `scan_api_audience` | Application ID URI of the API's Entra app (placeholder in tfvars) | none |
 | `alert_email_receivers` | Alert receivers, `name => address`; `TF_VAR_alert_email_receivers`, sensitive | none |
 | `tags` | Base tags (cost centre `CC-Dev`, purpose, contacts, criticality) | in `env/terraform.tfvars` |
 
 ## Outputs
 
-`attachments_storage_account_name`, `attachments_storage_account_id`, `function_storage_account_name`, `event_grid_topic_name`, `function_app_name`, `action_group_id`, `scan_function_principal_id`, `key_vault_name`, `container_registry_login_server`, `postgresql_server_name`, `container_apps_environment_name`, `app_insights_name`, `virtual_machine_name`, `app_identity_client_id`.
+`attachments_storage_account_name`, `attachments_storage_account_id`, `function_storage_account_name`, `event_grid_topic_name`, `function_app_name`, `action_group_id`, `scan_function_principal_id`, `key_vault_name`, `container_registry_login_server`, `postgresql_server_name`, `container_apps_environment_name`, `app_insights_name`, `virtual_machine_name`, `app_identity_client_id`, `web_origin`. The scan outputs are null while `create_scan_pipeline` is false.

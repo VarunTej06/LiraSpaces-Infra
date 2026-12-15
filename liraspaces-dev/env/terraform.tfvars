@@ -22,18 +22,20 @@ tags = {
   Criticality           = "low"
 }
 
-# Attachment malware-scan pipeline (ADR-0016).
+# Attachment malware-scan pipeline (ADR-0016), only with create_scan_pipeline = true.
 # Keep false on the first apply: the Event Grid topic identity must get its roles before the event
 # subscription exists. After the first apply succeeds, set it to true and apply again.
 create_scan_subscription = false
 
-# Placeholders: the owner sets the real public https address of the API and the Application ID URI of its Entra app.
-api_base_url      = "https://api.example.invalid"
+# The malware-scan pipeline is out of the first deploy (DESIGN.md, 15 Dec 2026): attachments need an app change first.
+create_scan_pipeline = false
+
+# Scan pipeline only: the Application ID URI of the Entra app that protects the scan endpoints.
 scan_api_audience = "api://309ad858-f44d-4456-a4ec-b633ce1468da" # Application ID URI of the rehearsal Entra app (an identifier, not a secret)
 
 # Alert receivers are never committed: $env:TF_VAR_alert_email_receivers = '{"name":"address"}'
 
-# Container apps: false until the images lira-web and lira-api are pushed to acrliradevcin from the deployment VM.
+# Container apps: false until the images liraspaces-web and liraspaces-api are pushed, and the secret database-url exists, to acrliradevcin from the deployment VM.
 create_container_apps = false
 web_image_tag         = "dev"
 api_image_tag         = "dev"

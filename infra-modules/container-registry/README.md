@@ -51,6 +51,7 @@ module "container_registry" {
 | `unique_suffix` | Empty or two digits, placed before the region when the name is taken | `string` | `""` | no |
 | `sku` | `Basic`, `Standard` or `Premium` | `string` | `"Premium"` | no |
 | `public_network_access_enabled` | `false` needs Premium (a precondition) | `bool` | `false` | no |
+| `allowed_ip_addresses` | IPs or CIDRs allowed in while public access is on (Premium only; ignored while it is off); with entries everything else is denied. Sensitive; `TF_VAR_allowed_ip_addresses`. IP rules are ignored after creation (`ignore_changes`), so portal edits stay | `list(string)` | `[]` | no |
 | `pull_principal_ids` | Map of fixed label to principal id (managed identity or service principal) given `AcrPull` | `map(string)` | `{}` | no |
 | `tags` | Caller tags: all 12 required keys, no `@` in values; `Environment` must equal `environment` | `map(string)` | none | yes |
 <!-- END_TF_DOCS -->

@@ -102,3 +102,15 @@ variable "tags" {
     error_message = "Tag values must not contain '@': the repository is public, so no emails (first names or usernames only)."
   }
 }
+
+variable "allowed_ip_addresses" {
+  description = "Public IPv4 addresses or CIDR ranges allowed to reach the registry while public access is on (Premium only). Empty (the default) sets no rule. With entries, everything else is denied. Personal values: NOT in tfvars, set TF_VAR_allowed_ip_addresses. Rules are ignored after creation, so addresses added by hand in the portal stay."
+  type        = list(string)
+  default     = []
+  sensitive   = true
+
+  validation {
+    condition     = alltrue([for ip in var.allowed_ip_addresses : can(cidrhost(strcontains(ip, "/") ? ip : "${ip}/32", 0))])
+    error_message = "Each entry must be a valid IPv4 address or CIDR block."
+  }
+}

@@ -65,8 +65,14 @@ variable "tags" {
 
 # ---------- Attachment malware-scan pipeline (ADR-0016) ----------
 
+variable "create_scan_pipeline" {
+  description = "false (default): the malware-scan pipeline is left out (Event Grid, Defender for Storage, the Function and its storage, their roles and alerts). true: all of it is made. Out of the first deploy: the API cannot use attachments yet (stage 5)."
+  type        = bool
+  default     = false
+}
+
 variable "create_scan_subscription" {
-  description = "Create the Event Grid event subscription. Keep false on the first apply, so the topic identity gets its two roles first; set true and apply again."
+  description = "Create the Event Grid event subscription (only with create_scan_pipeline). Keep false on the first apply, so the topic identity gets its two roles first; set true and apply again."
   type        = bool
   default     = false
 }
@@ -79,16 +85,6 @@ variable "malware_scanning_cap_gb_per_month" {
   validation {
     condition     = var.malware_scanning_cap_gb_per_month == -1 || (var.malware_scanning_cap_gb_per_month >= 1 && floor(var.malware_scanning_cap_gb_per_month) == var.malware_scanning_cap_gb_per_month)
     error_message = "malware_scanning_cap_gb_per_month must be a whole number of at least 1, or -1 for unlimited."
-  }
-}
-
-variable "api_base_url" {
-  description = "Public https address of the Lira API the scan Function calls (no trailing slash). The owner sets the real address."
-  type        = string
-
-  validation {
-    condition     = can(regex("^https://[^/ ]+$", var.api_base_url))
-    error_message = "api_base_url must start with https:// and have no path or trailing slash, e.g. https://api.example.invalid."
   }
 }
 

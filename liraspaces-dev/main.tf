@@ -40,6 +40,8 @@ module "attachments_storage" {
 # salirafuncdevcin: the Function's own private storage (queues, dead-letter container, runtime and
 # deployment containers). No containers are made here: the event-grid and function-app modules make theirs.
 module "function_storage" {
+  count = var.create_scan_pipeline ? 1 : 0
+
   # Explicit order (owner's rule), even though the inputs already reference the resource group.
   depends_on = [data.azurerm_resource_group.resource_group]
 
@@ -60,6 +62,8 @@ module "function_storage" {
 
 # The Event Grid custom topic Defender publishes to, plus the queues and the dead-letter container.
 module "event_grid" {
+  count = var.create_scan_pipeline ? 1 : 0
+
   depends_on = [module.function_storage]
 
   source = "../infra-modules/event-grid"
@@ -69,10 +73,10 @@ module "event_grid" {
   resource_group_name = data.azurerm_resource_group.resource_group.name
 
   # Queues and dead-letter live in the Function's account, not the attachments account.
-  queue_storage_account_id       = module.function_storage.id
+  queue_storage_account_id       = module.function_storage[0].id
   queue_name                     = local.scan_queue_name
   poison_queue_name              = local.scan_poison_queue_name
-  dead_letter_storage_account_id = module.function_storage.id
+  dead_letter_storage_account_id = module.function_storage[0].id
 
   # False on the first apply: the topic identity needs its roles before the subscription exists.
   create_event_subscription = var.create_scan_subscription
@@ -82,6 +86,8 @@ module "event_grid" {
 
 # Defender for Storage malware scanning: ONLY the attachments account, never the whole subscription.
 module "defender_storage" {
+  count = var.create_scan_pipeline ? 1 : 0
+
   depends_on = [module.attachments_storage, module.event_grid]
 
   source = "../infra-modules/defender-storage"
@@ -90,7 +96,7 @@ module "defender_storage" {
   storage_account_id = module.attachments_storage.id
 
   malware_scanning_cap_gb_per_month = var.malware_scanning_cap_gb_per_month
-  scan_results_event_grid_topic_id  = module.event_grid.topic_id
+  scan_results_event_grid_topic_id  = module.event_grid[0].topic_id
 }
 
 # ---------------------------------------------------------------------------
@@ -202,8 +208,11 @@ module "container_registry" {
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
 
-  sku                           = "Premium"
-  public_network_access_enabled = false
+  sku = "Premium"
+  # Private by default (the apps and the VM use the private endpoint). While bootstrap_public_access is on,
+  # public access is allowed for the allowed IPs only, so the owner and testers can push from a laptop.
+  public_network_access_enabled = var.bootstrap_public_access
+  allowed_ip_addresses          = var.allowed_ip_addresses
   pull_principal_ids            = module.identity.principal_ids
 
   tags = local.common_tags
@@ -303,7 +312,7 @@ module "monitor_diagnostics" {
   tags = local.common_tags
 }
 
-# cae-lira-dev-cin (internal: no public address) and, once the images are pushed, ca-lira-web and ca-lira-api.
+# cae-lira-dev-cin (external) and, once the images are pushed and database-url exists, ca-lira-web and ca-lira-api.
 # With create_container_apps = false only the environment is made, so the registry exists to push to.
 module "container_apps" {
   depends_on = [module.container_registry, module.identity, module.key_vault, module.postgresql, module.app_insights, module.private_endpoint]
@@ -314,8 +323,9 @@ module "container_apps" {
   resource_group_name      = data.azurerm_resource_group.resource_group.name
   infrastructure_subnet_id = data.azurerm_subnet.cae_subnet.id
 
-  # Private by default (an internal load balancer). Front Door Standard cannot reach it: open decision in DESIGN.md.
-  public_network_access_enabled = false
+  # External: only ca-lira-web has external ingress, on its default *.azurecontainerapps.io address (DESIGN.md, 15 Dec 2026:
+  # public web tier, Front Door later). ca-lira-api stays internal. Switching this later replaces the environment.
+  public_network_access_enabled = true
 
   registry_server      = module.container_registry.login_server
   registry_identity_id = module.identity.identity_ids["api"]
@@ -340,7 +350,20 @@ module "virtual_machine" {
   admin_ssh_public_key = var.vm_admin_ssh_public_key
   create_public_ip     = false
 
+  # First-boot setup: Docker, Node 22 and the Azure CLI. No secrets in it (it is kept in state).
+  custom_data = file("${path.module}/cloud-init-agent.yaml")
+
   tags = local.common_tags
+}
+
+# The VM's identity writes the secret database-url (and reads the database administrator password for the migration).
+resource "azurerm_role_assignment" "vm_key_vault_role_assignment" {
+  scope                = module.key_vault.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = module.virtual_machine.principal_id
+  principal_type       = "ServicePrincipal"
+
+  depends_on = [module.virtual_machine, module.key_vault]
 }
 
 # The VM's identity may push images (az acr login --identity, then docker push).
@@ -355,7 +378,9 @@ resource "azurerm_role_assignment" "vm_acr_push_role_assignment" {
 
 # The scan Function (func-lira-scan-dev-cin): Flex Consumption, Node 22, private, VNet-integrated.
 module "function_app" {
-  depends_on = [module.function_storage, module.attachments_storage, module.private_endpoint]
+  count = var.create_scan_pipeline ? 1 : 0
+
+  depends_on = [module.function_storage, module.attachments_storage, module.private_endpoint, module.container_apps]
 
   source = "../infra-modules/function-app"
 
@@ -364,7 +389,7 @@ module "function_app" {
   sku_name                  = "FC1" # Flex Consumption (agreed exception to rule 27)
   resource_group_name       = data.azurerm_resource_group.resource_group.name
   virtual_network_subnet_id = data.azurerm_subnet.func_subnet.id
-  storage_account_id        = module.function_storage.id
+  storage_account_id        = module.function_storage[0].id
 
   # No connection string: the function module takes it as plain text, which would land in state.
   # Telemetry for the Function comes later (Key Vault reference). The funcfail alert stays quiet until then.
@@ -372,9 +397,9 @@ module "function_app" {
 
   app_settings = {
     ATTACHMENTS_ACCOUNT_URL    = "https://${module.attachments_storage.name}.blob.core.windows.net"
-    API_BASE_URL               = var.api_base_url
+    API_BASE_URL               = local.web_origin # the web app's public address; /internal/* routing is an open decision
     SCAN_API_AUDIENCE          = var.scan_api_audience
-    ScanQueue__queueServiceUri = "https://${module.function_storage.name}.queue.core.windows.net"
+    ScanQueue__queueServiceUri = "https://${module.function_storage[0].name}.queue.core.windows.net"
   }
 
   tags = local.common_tags
@@ -387,7 +412,7 @@ resource "azurerm_role_assignment" "function_role_assignment" {
 
   scope                = each.value.scope
   role_definition_name = each.value.role
-  principal_id         = module.function_app.principal_id
+  principal_id         = module.function_app[0].principal_id
 
   # The identity is a service principal created just before; skip the directory lookup race.
   principal_type = "ServicePrincipal"
@@ -403,7 +428,7 @@ resource "azurerm_role_assignment" "event_grid_role_assignment" {
 
   scope                = each.value.scope
   role_definition_name = each.value.role
-  principal_id         = module.event_grid.principal_id
+  principal_id         = module.event_grid[0].principal_id
   principal_type       = "ServicePrincipal"
 
   # The queue and the container are made inside the event-grid module.
@@ -412,7 +437,7 @@ resource "azurerm_role_assignment" "event_grid_role_assignment" {
 
 # Alerts (action group ag-lira-dev-cin and the alerts below).
 module "alerts" {
-  depends_on = [module.event_grid, module.app_insights, module.function_app, module.postgresql]
+  depends_on = [module.event_grid, module.app_insights, module.function_app, module.postgresql, module.container_apps]
 
   source = "../infra-modules/alerts"
 
@@ -420,48 +445,52 @@ module "alerts" {
   resource_group_name = data.azurerm_resource_group.resource_group.name
   email_receivers     = var.alert_email_receivers
 
-  metric_alerts = {
-    # Events that Event Grid could not deliver and dead-lettered.
-    deadletter = {
-      scope_resource_id = module.event_grid.topic_id
-      metric_namespace  = "Microsoft.EventGrid/topics"
-      metric_name       = "DeadLetteredCount"
-      aggregation       = "Total"
-      operator          = "GreaterThan"
-      threshold         = 0
-      description       = "Scan result events were dead-lettered: the queue could not be reached."
-      severity          = 1
-    }
-    # The database is running hot (a Burstable server runs out of CPU credits when this stays high).
-    psqlcpu = {
-      scope_resource_id = module.postgresql.id
-      metric_namespace  = "Microsoft.DBforPostgreSQL/flexibleServers"
-      metric_name       = "cpu_percent"
-      aggregation       = "Average"
-      operator          = "GreaterThan"
-      threshold         = 80
-      description       = "PostgreSQL CPU is above 80 percent."
-      severity          = 2
-    }
-  }
+  metric_alerts = merge(
+    {
+      # The database is running hot (a Burstable server runs out of CPU credits when this stays high).
+      psqlcpu = {
+        scope_resource_id = module.postgresql.id
+        metric_namespace  = "Microsoft.DBforPostgreSQL/flexibleServers"
+        metric_name       = "cpu_percent"
+        aggregation       = "Average"
+        operator          = "GreaterThan"
+        threshold         = 80
+        description       = "PostgreSQL CPU is above 80 percent."
+        severity          = 2
+      }
+    },
+    # Events that Event Grid could not deliver and dead-lettered (scan pipeline only).
+    var.create_scan_pipeline ? {
+      deadletter = {
+        scope_resource_id = module.event_grid[0].topic_id
+        metric_namespace  = "Microsoft.EventGrid/topics"
+        metric_name       = "DeadLetteredCount"
+        aggregation       = "Total"
+        operator          = "GreaterThan"
+        threshold         = 0
+        description       = "Scan result events were dead-lettered: the queue could not be reached."
+        severity          = 1
+      }
+    } : {}
+  )
 
   log_alerts = merge(
-    {
-      # Failed Function runs and exceptions (needs telemetry: see application_insights_connection_string above).
+    # Failed Function runs and exceptions (needs telemetry: see application_insights_connection_string above).
+    var.create_scan_pipeline ? {
       funcfail = {
         scope_resource_id = module.app_insights.id
-        query             = "union requests, exceptions | where cloud_RoleName =~ '${module.function_app.name}' | where (itemType == 'request' and success == false) or itemType == 'exception'"
+        query             = "union requests, exceptions | where cloud_RoleName =~ '${module.function_app[0].name}' | where (itemType == 'request' and success == false) or itemType == 'exception'"
         operator          = "GreaterThan"
         threshold         = 0
         description       = "The scan Function failed or threw an exception."
         severity          = 1
       }
-    },
+    } : {},
     # The API's 5xx answers, only once the API exists.
     var.create_container_apps ? {
       api5xx = {
         scope_resource_id = module.app_insights.id
-        query             = "requests | where cloud_RoleName =~ 'ca-lira-api-${var.environment}-${var.location_short}' | where toint(resultCode) >= 500"
+        query             = "requests | where cloud_RoleName =~ '${local.api_app_name}' | where toint(resultCode) >= 500"
         operator          = "GreaterThan"
         threshold         = 0
         description       = "The API answered with a 5xx error."
