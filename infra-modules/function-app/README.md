@@ -120,7 +120,7 @@ module "function_app" {
 | `public_network_access_enabled` | TEST ONLY: reachable from the internet when true (both kinds); off in prod | `bool` | `false` | no |
 | `virtual_network_subnet_id` | Outbound VNet integration subnet: `snet-lira-app-<env>-cin` delegated to `Microsoft.Web/serverFarms` (classic), or `snet-lira-func-<env>-cin` delegated to `Microsoft.App/environments` (FC1); required while public access is off | `string` | `null` | no (yes when private) |
 | `identity_ids` | Extra user-assigned identity ids | `list(string)` | `[]` | no |
-| `app_settings` | Plain settings; no secrets; the Application Insights key is blocked, and on FC1 so is `AzureWebJobsStorage*` | `map(string)` | `{}` | no |
+| `app_settings` | Plain settings; no secrets; the Application Insights key is blocked, and on FC1 so is `AzureWebJobsStorage*` (the module sets `AzureWebJobsStorage__accountName` itself) | `map(string)` | `{}` | no |
 | `storage_account_id` | Existing storage account (full resource id) for the runtime; on FC1 also holds the deployment container | `string` | none | yes |
 | `storage_account_access_key` | Classic only. Key; null uses the identity; sensitive, set with `TF_VAR_` | `string` | `null` | no |
 | `application_stack` | Classic only. One of `node_version`, `python_version`, `dotnet_version`; null gives Node `20` | `object` | `null` | no |

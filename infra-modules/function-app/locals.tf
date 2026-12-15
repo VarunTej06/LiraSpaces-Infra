@@ -37,8 +37,12 @@ locals {
   storage_container_endpoint = "https://${local.storage_account_name}.blob.core.windows.net/${local.deployment_container_name}"
 
   # Flex takes Application Insights as an app setting (the classic app has a site_config argument).
-  flex_module_app_settings = var.application_insights_connection_string == null ? {} : {
-    APPLICATIONINSIGHTS_CONNECTION_STRING = var.application_insights_connection_string
+  # AzureWebJobsStorage__accountName makes the Functions host use its own storage with the app's identity (no key):
+  # without it the host got a connection string with an empty key and never started (first scan test, 15 Dec 2026).
+  # Application Insights goes in site_config on Flex (the provider reads the app setting back into site_config,
+  # so setting it as an app setting gave a permanent plan difference).
+  flex_module_app_settings = {
+    AzureWebJobsStorage__accountName = local.storage_account_name
   }
 
   # Caller tags + module tags + the created date.
