@@ -49,7 +49,10 @@ module "attachments_storage" {
 | `versioning_enabled` | Blob versioning | `bool` | `true` | no |
 | `soft_delete_days` | Soft delete for blobs and containers, 1 to 365 | `number` | `30` | no |
 | `cors_allowed_origins` | Site addresses for a CORS rule; `*` is rejected | `list(string)` | `[]` | no |
+| `cors_allowed_methods` | Methods the CORS rule allows (needs an origin) | `list(string)` | `["GET", "PUT", "HEAD", "OPTIONS"]` | no |
+| `cors_allowed_headers` | Request headers the CORS rule allows; a trailing `*` is a prefix match | `list(string)` | `["*"]` | no |
 | `public_network_access` | `Enabled` or `Disabled` | `string` | `"Disabled"` | no |
+| `network_default_action` | Firewall default when public access is on: `Deny` (listed IPs and subnets only) or `Allow` (any address; needs `Enabled`; dev attachments only, never prod) | `string` | `"Deny"` | no |
 | `allowed_ip_addresses` | Firewall IPs (no `/31` or `/32`: write a single address) | `list(string)` | `[]` | no |
 | `allowed_subnet_ids` | Firewall subnets (need the `Microsoft.Storage` endpoint) | `list(string)` | `[]` | no |
 | `shared_access_key_enabled` | Allow account keys | `bool` | `false` | no |
@@ -67,7 +70,7 @@ module "attachments_storage" {
 
 ## Security
 
-- Network exposure: public access is off by default; when on, the firewall denies everything except the listed addresses and subnets (`AzureServices` bypass).
+- Network exposure: public access is off by default; when on, the firewall denies everything except the listed addresses and subnets (`AzureServices` bypass). `network_default_action = "Allow"` opens it to any address for browsers that use short-lived links (dev attachments only); requests still need an Entra token or a signed link.
 - Identity and access: Microsoft Entra ID only (shared keys off, OAuth default). A caller needs a data role such as `Storage Blob Data Contributor` to read or write blobs.
 - Encryption and TLS: TLS 1.2 minimum, HTTPS only, no anonymous blob access.
 - Secrets: none created or output.

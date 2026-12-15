@@ -30,12 +30,6 @@ variable "location_short" {
   }
 }
 
-variable "cors_allowed_origins" {
-  description = "Site addresses allowed to call the attachments storage from a browser, e.g. [\"https://dev.example.com\"]. Empty means no CORS rule."
-  type        = list(string)
-  default     = []
-}
-
 variable "bootstrap_public_access" {
   description = "false (default): Key Vault and the two storage accounts are private. true: they accept the allowed_ip_addresses only. Needed while the owner applies from a laptop (Terraform writes secrets, queues and containers over the data plane); set it back to false once a run from inside the VNet (the VM) takes over."
   type        = bool
@@ -69,6 +63,12 @@ variable "create_scan_pipeline" {
   description = "false (default): the malware-scan pipeline is left out (Event Grid, Defender for Storage, the Function and its storage, their roles and alerts). true: all of it is made. Out of the first deploy: the API cannot use attachments yet (stage 5)."
   type        = bool
   default     = false
+}
+
+variable "defender_storage_enabled" {
+  description = "With create_scan_pipeline: false removes the Defender for Storage plan on the attachments account (about Rs 910 a month) and leaves the rest of the pipeline; true (default) keeps it. A file is not scanned while it is off."
+  type        = bool
+  default     = true
 }
 
 variable "create_scan_subscription" {

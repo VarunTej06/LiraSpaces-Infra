@@ -26,13 +26,17 @@ module "attachments_storage" {
   # No lifecycle or retention rule is added: nothing here deletes blobs.
   containers = local.attachments_containers
 
-  # CORS only for the site address(es) given; empty means no rule.
-  cors_allowed_origins = var.cors_allowed_origins
+  # Browsers upload and download straight to this account with short-lived links the API signs (DESIGN.md, 15 Dec 2026).
+  # CORS: only the web origin, only the methods and headers a blob upload needs, no wildcard origin.
+  cors_allowed_origins = [local.cors_web_origin]
+  cors_allowed_methods = ["GET", "HEAD", "PUT"]
+  cors_allowed_headers = ["content-type", "x-ms-*"]
 
-  # Secure defaults stay: no shared keys, TLS 1.2, firewall Deny. Enabled only on the bootstrap apply
-  # (containers are made over the data plane), and then still limited to the allowed IPs.
-  public_network_access = local.bootstrap_network_access
-  allowed_ip_addresses  = var.allowed_ip_addresses
+  # So the account takes public traffic from any address: public access Enabled and firewall default Allow. Shared keys
+  # stay off, TLS 1.2, no anonymous blobs, and the private endpoint stays; every request needs an Entra token or a signed
+  # link. Dev only: prod keeps public access Disabled.
+  public_network_access  = "Enabled"
+  network_default_action = "Allow"
 
   tags = merge(local.common_tags, { DataClassification = "Confidential" })
 }
@@ -86,7 +90,7 @@ module "event_grid" {
 
 # Defender for Storage malware scanning: ONLY the attachments account, never the whole subscription.
 module "defender_storage" {
-  count = var.create_scan_pipeline ? 1 : 0
+  count = var.create_scan_pipeline && var.defender_storage_enabled ? 1 : 0
 
   depends_on = [module.attachments_storage, module.event_grid]
 
@@ -393,7 +397,8 @@ resource "azurerm_role_assignment" "vm_acr_push_role_assignment" {
 module "function_app" {
   count = var.create_scan_pipeline ? 1 : 0
 
-  depends_on = [module.function_storage, module.attachments_storage, module.private_endpoint, module.container_apps]
+  # No module.container_apps here: the API reads this app's identity (SCAN_FUNCTION_PRINCIPAL_ID), so the order is the other way round.
+  depends_on = [module.function_storage, module.attachments_storage, module.private_endpoint]
 
   source = "../infra-modules/function-app"
 
@@ -404,13 +409,17 @@ module "function_app" {
   virtual_network_subnet_id = data.azurerm_subnet.func_subnet.id
   storage_account_id        = module.function_storage[0].id
 
+  # Public in dev (owner's decision, DESIGN.md 15 Dec 2026): the owner deploys the code from a laptop. It has no HTTP
+  # functions and a deploy needs an Entra login. VNet integration stays, to reach its private storage. Prod is private.
+  public_network_access_enabled = true
+
   # No connection string: the function module takes it as plain text, which would land in state.
   # Telemetry for the Function comes later (Key Vault reference). The funcfail alert stays quiet until then.
   application_insights_connection_string = null
 
   app_settings = {
     ATTACHMENTS_ACCOUNT_URL    = "https://${module.attachments_storage.name}.blob.core.windows.net"
-    API_BASE_URL               = local.web_origin # the web app's public address; /internal/* routing is an open decision
+    API_BASE_URL               = local.web_origin # https://dev.liraspaces.com; the web app forwards only POST /internal/attachments/scan-result
     SCAN_API_AUDIENCE          = var.scan_api_audience
     ScanQueue__queueServiceUri = "https://${module.function_storage[0].name}.queue.core.windows.net"
   }

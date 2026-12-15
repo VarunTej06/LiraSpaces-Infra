@@ -7,7 +7,6 @@ subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a 
 #   $env:TF_VAR_allowed_ip_addresses = '["<your-public-ip>"]'
 # Also set $env:TF_VAR_vm_admin_ssh_public_key (the .pub key of the deployment VM) and $env:TF_VAR_alert_email_receivers.
 bootstrap_public_access = false
-cors_allowed_origins    = [] # add the dev site address when it exists
 
 tags = {
   Application           = "Lira Spaces"
@@ -27,8 +26,9 @@ tags = {
 # subscription exists. After the first apply succeeds, set it to true and apply again.
 create_scan_subscription = false
 
-# The malware-scan pipeline is out of the first deploy (DESIGN.md, 15 Dec 2026): attachments need an app change first.
-create_scan_pipeline = false
+# The malware-scan pipeline is on (DESIGN.md, 15 Dec 2026, attachments and scan in dev). Defender scans at most 1 GB a month in dev.
+create_scan_pipeline              = true
+malware_scanning_cap_gb_per_month = 1
 
 # Scan pipeline only: the Application ID URI of the Entra app that protects the scan endpoints.
 scan_api_audience = "api://309ad858-f44d-4456-a4ec-b633ce1468da" # Application ID URI of the rehearsal Entra app (an identifier, not a secret)

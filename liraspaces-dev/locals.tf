@@ -35,6 +35,10 @@ locals {
   # The public address of the web app: <app name>.<default domain of the environment>. The environment is external
   # (only the web app has external ingress), so this is the one address people use. It is known once the environment
   # exists. Front Door replaces it later.
+  # The storage CORS origin: always the custom domain name. It cannot use web_origin, which reads the Container Apps
+  # default domain and would make a dependency loop (the apps need the storage account, the storage CORS would need the apps).
+  cors_web_origin = "https://${var.web_custom_domain}"
+
   # With the custom domain on, people (and the API's CORS check) use that name instead.
   web_origin = "https://${var.enable_web_custom_domain ? var.web_custom_domain : "${local.web_app_name}.${module.container_apps.default_domain}"}"
 
@@ -49,7 +53,7 @@ locals {
 
   # What the API reads (api/src/config.ts in the Lira repo). DATABASE_SSL stays at its default (require).
   # ALLOWED_ORIGINS is the web app's public origin (scheme and host only). No STORAGE_* or SCAN_* yet (stage 5).
-  api_env = {
+  api_env = merge({
     PORT            = tostring(local.app_port)
     ALLOWED_ORIGINS = local.web_origin
     COOKIE_SECURE   = "true"
@@ -60,12 +64,26 @@ locals {
     # connected-account callback; the sign-in callback is built by the API as <first ALLOWED_ORIGINS>/api/auth/google/callback.
     GOOGLE_CLIENT_ID    = var.google_client_id
     GOOGLE_REDIRECT_URI = "${local.web_origin}/api/google/callback"
-  }
+    # Attachments: the API signs short-lived links with its managed identity (a user delegation key), so there is no
+    # STORAGE_KEY. AZURE_CLIENT_ID picks the user-assigned identity (Container Apps sets IDENTITY_ENDPOINT and IDENTITY_HEADER).
+    STORAGE_ACCOUNT   = module.attachments_storage.name
+    STORAGE_CONTAINER = "attachments"
+    AZURE_CLIENT_ID   = module.identity.client_ids["api"]
+    },
+    # Scan results route: all three settings together, or the API answers 404 on it.
+    var.create_scan_pipeline ? {
+      SCAN_ENTRA_TENANT_ID       = data.azurerm_client_config.current.tenant_id
+      SCAN_FUNCTION_PRINCIPAL_ID = module.function_app[0].principal_id
+      SCAN_API_AUDIENCE          = var.scan_api_audience
+    } : {}
+  )
 
-  # The web app (nginx) proxies to the API by its app name inside the environment. STORAGE_ORIGIN stays empty
-  # (the image's default) until attachments work.
+  # The web app (nginx) proxies to the API by its app name inside the environment. STORAGE_ORIGIN is the attachments
+  # account's address (https only, no wildcard): the web app puts it in the content security policy connect-src, so the
+  # browser may upload and download there.
   web_env = {
-    API_UPSTREAM = local.api_app_name
+    API_UPSTREAM   = local.api_app_name
+    STORAGE_ORIGIN = "https://${module.attachments_storage.name}.blob.core.windows.net"
   }
 
   all_container_apps = {

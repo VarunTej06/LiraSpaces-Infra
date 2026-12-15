@@ -131,7 +131,35 @@ variable "cors_allowed_origins" {
   }
 }
 
+variable "cors_allowed_methods" {
+  description = "HTTP methods the CORS rule allows (only used when cors_allowed_origins is not empty). Narrow it to what the browser needs, e.g. [\"GET\", \"HEAD\", \"PUT\"]."
+  type        = list(string)
+  default     = ["GET", "PUT", "HEAD", "OPTIONS"]
+
+  validation {
+    condition     = length(var.cors_allowed_methods) > 0 && alltrue([for m in var.cors_allowed_methods : contains(["DELETE", "GET", "HEAD", "MERGE", "POST", "OPTIONS", "PUT", "PATCH"], m)])
+    error_message = "cors_allowed_methods must be a non-empty list of: DELETE, GET, HEAD, MERGE, POST, OPTIONS, PUT, PATCH."
+  }
+}
+
+variable "cors_allowed_headers" {
+  description = "Request headers the CORS rule allows (only used when cors_allowed_origins is not empty). The default [\"*\"] allows any; narrow it, e.g. [\"content-type\", \"x-ms-*\"] (a trailing * is a prefix match)."
+  type        = list(string)
+  default     = ["*"]
+}
+
 # ---------- Network and access ----------
+
+variable "network_default_action" {
+  description = "Firewall default action when public_network_access is Enabled: \"Deny\" (default: only the listed IPs and subnets) or \"Allow\" (any address, for browsers that upload and download with short-lived links; requests still need an Entra token or a signed link because shared keys are off and no blob is anonymous). \"Allow\" needs public_network_access = \"Enabled\". Never for prod."
+  type        = string
+  default     = "Deny"
+
+  validation {
+    condition     = contains(["Deny", "Allow"], var.network_default_action)
+    error_message = "network_default_action must be Deny or Allow."
+  }
+}
 
 variable "public_network_access" {
   description = "'Disabled' (default, secure) or 'Enabled'. When Enabled, the firewall still denies everything except the ip and subnet lists below."

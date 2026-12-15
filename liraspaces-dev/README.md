@@ -26,7 +26,7 @@ terraform apply -var-file=env/terraform.tfvars
 | `data.azurerm_resource_group.resource_group` | data block | `rg-lira-dev-cin` from the foundation |
 | `data.azurerm_client_config.current`, `data.azurerm_virtual_network.virtual_network` | data blocks | tenant and caller ids; `vnet-lira-dev-cin` |
 | `data.azurerm_subnet.*_subnet` (`pe`, `cae`, `vm`, `func`) | data blocks | `snet-lira-<key>-dev-cin` from the foundation |
-| `module.attachments_storage` | `infra-modules/storage-account` | `saliraattachdevcin`, containers `attachments` and `quarantine`, private, Entra-only; no rule deletes blobs |
+| `module.attachments_storage` | `infra-modules/storage-account` | `saliraattachdevcin`, containers `attachments` and `quarantine`; public network access Enabled with firewall default Allow (browsers use short-lived links; Entra-only, no shared keys, TLS 1.2, private endpoint kept); CORS only `https://<web_custom_domain>` (GET, HEAD, PUT; headers `content-type` and `x-ms-*`); no rule deletes blobs |
 | `module.function_storage` | `infra-modules/storage-account` | `salirafuncdevcin`, private, no shared keys; queues, dead-letter and Function containers |
 | `module.event_grid` | `infra-modules/event-grid` | `evgt-lira-scan-dev-cin`, queues `scan-results` and `scan-results-poison`, container `scan-deadletter`, the event subscription (when `create_scan_subscription` is true) |
 | `module.defender_storage` | `infra-modules/defender-storage` | Defender for Storage malware scanning on the attachments account only, publishing to the topic |
@@ -39,7 +39,7 @@ terraform apply -var-file=env/terraform.tfvars
 | `module.monitor_diagnostics` | `infra-modules/monitor-diagnostics` | Key Vault, PostgreSQL and registry logs and metrics to Log Analytics |
 | `module.container_apps` | `infra-modules/container-apps` | `cae-lira-dev-cin` (external); `ca-lira-web` (public) and `ca-lira-api` (internal) only when `create_container_apps` is true. The API's `DATABASE_URL` is a Key Vault reference to the secret `database-url` |
 | `module.virtual_machine` | `infra-modules/virtual-machine` | `vm-lira-agent-dev-cin`, no public address; cloud-init installs Docker, Node 22 and the Azure CLI; AcrPush and Key Vault Secrets Officer |
-| `module.function_app` | `infra-modules/function-app` (`sku_name = "FC1"`) | `func-lira-scan-dev-cin`, Flex Consumption, Node 22, private, VNet-integrated |
+| `module.function_app` | `infra-modules/function-app` (`sku_name = "FC1"`) | `func-lira-scan-dev-cin`, Flex Consumption, Node 22, public in dev (owner's decision; no HTTP functions; prod is private), VNet-integrated |
 | `azurerm_role_assignment.function_role_assignment`, `.event_grid_role_assignment` | root | The roles below |
 | `module.alerts` | `infra-modules/alerts` | Action group, dead-letter and PostgreSQL CPU metric alerts, Function failure and API 5xx log alerts |
 
@@ -88,6 +88,12 @@ Everything except the web app is private, so Terraform running on a laptop canno
 
 Logs: the console and system logs of both apps go to the Log Analytics workspace (diagnostic setting `diag-lira-cae-dev-cin`). In the workspace, query the tables `ContainerAppConsoleLogs_CL` and `ContainerAppSystemLogs_CL`.
 
+### Attachments and the scan pipeline (15 Dec 2026)
+
+`create_scan_pipeline = true`, `create_scan_subscription = false` and `malware_scanning_cap_gb_per_month = 1` in `env/terraform.tfvars`. The API gets `STORAGE_ACCOUNT`, `STORAGE_CONTAINER`, `AZURE_CLIENT_ID` and (with the pipeline) `SCAN_ENTRA_TENANT_ID`, `SCAN_FUNCTION_PRINCIPAL_ID`, `SCAN_API_AUDIENCE`; the web app gets `STORAGE_ORIGIN`. The API's identity has Storage Blob Data Contributor, which includes `generateUserDelegationKey`. Providers needed: `Microsoft.Web`, `Microsoft.EventGrid`, `Microsoft.Security`; Defender needs Security Admin or Owner on the subscription. Cost: Defender about Rs 910 a month plus Rs 13.94 a GB scanned (cap 1 GB), two more private endpoints, the Function and Event Grid a few rupees. Switch the Defender plan off with `defender_storage_enabled = false` (apply), or at once with `az security pricing create -n StorageAccounts --tier free`.
+
+Apply order: (1) apply with `bootstrap_public_access = true` and `create_scan_subscription = false`; (2) set `create_scan_subscription = true` and apply; (3) deploy the Function code: `npm ci`, `npm run build`, then zip `dist`, `host.json`, `package.json` and production `node_modules`, and run `az functionapp deployment source config-zip --src <zip> --name func-lira-scan-dev-cin --resource-group rg-lira-dev-cin` (the Flex Consumption command in the Azure docs; the Function is public in dev, so a laptop with an Azure login can deploy); (4) the apps get new revisions from the apply (new settings), else `az containerapp revision restart`. The scan Entra app (`SCAN_API_AUDIENCE`) must exist in this tenant: `az ad app show --id <app id>`.
+
 ### Before the pipeline works
 
 - `scan_api_audience` (scan pipeline only) is the Application ID URI of the Entra app; the Function's `API_BASE_URL` is the web app's public address (`web_origin`).
@@ -106,7 +112,6 @@ Logs: the console and system logs of both apps go to the Log Analytics workspace
 | Name | Description | Default |
 |---|---|---|
 | `environment` | Always `dev` | `dev` |
-| `cors_allowed_origins` | Site addresses for storage CORS | `[]` |
 | `bootstrap_public_access` | Allow `allowed_ip_addresses` through the Key Vault and storage firewalls, for a laptop apply | `false` |
 | `allowed_ip_addresses` | Firewall IPs, passed as `TF_VAR_allowed_ip_addresses` (never committed) | `[]` |
 | `subscription_id` | Subscription id (not a secret) | in `env/terraform.tfvars` |
@@ -117,7 +122,8 @@ Logs: the console and system logs of both apps go to the Log Analytics workspace
 | `enable_web_custom_domain`, `web_custom_domain` | Bind a custom host name with a managed certificate (pass 3) | `false`, `dev.liraspaces.com` |
 | `create_scan_subscription` | Create the Event Grid subscription (second apply) | `false` |
 | `malware_scanning_cap_gb_per_month` | Defender scan cap, GB a month (`-1` unlimited) | `100` |
-| `create_scan_pipeline` | Make the malware-scan pipeline (stage 5; false for the first deploy) | `false` |
+| `create_scan_pipeline` | Make the malware-scan pipeline (true in dev from 15 Dec 2026) | `false` |
+| `defender_storage_enabled` | With the pipeline: keep the Defender for Storage plan (false removes it, saves about Rs 910 a month) | `true` |
 | `scan_api_audience` | Application ID URI of the API's Entra app (placeholder in tfvars) | none |
 | `alert_email_receivers` | Alert receivers, `name => address`; `TF_VAR_alert_email_receivers`, sensitive | none |
 | `tags` | Base tags (cost centre `CC-Dev`, purpose, contacts, criticality) | in `env/terraform.tfvars` |
