@@ -106,6 +106,12 @@ variable "alert_email_receivers" {
 
 # ---------- Deployment VM and container apps ----------
 
+variable "create_deployment_vm" {
+  description = "false (default): no deployment VM (the owner deploys from a laptop). true: make vm-lira-agent-dev-cin and its roles; then vm_admin_ssh_public_key is required."
+  type        = bool
+  default     = false
+}
+
 variable "vm_size" {
   description = "Size of the deployment VM. B2s is the cheapest size that runs Docker comfortably."
   type        = string
@@ -115,9 +121,10 @@ variable "vm_size" {
 variable "vm_admin_ssh_public_key" {
   description = "SSH public key of the deployment VM's admin user (the .pub file, not the private key). Not in tfvars: set TF_VAR_vm_admin_ssh_public_key, because the key comment often holds a name or an email."
   type        = string
+  default     = null # only needed with create_deployment_vm = true
 
   validation {
-    condition     = can(regex("^ssh-(rsa|ed25519) ", var.vm_admin_ssh_public_key))
+    condition     = var.vm_admin_ssh_public_key == null || can(regex("^ssh-(rsa|ed25519) ", var.vm_admin_ssh_public_key))
     error_message = "vm_admin_ssh_public_key must be an OpenSSH public key starting with ssh-rsa or ssh-ed25519."
   }
 }

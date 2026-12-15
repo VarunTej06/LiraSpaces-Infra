@@ -108,7 +108,8 @@ Logs: the console and system logs of both apps go to the Log Analytics workspace
 | `bootstrap_public_access` | Allow `allowed_ip_addresses` through the Key Vault and storage firewalls, for a laptop apply | `false` |
 | `allowed_ip_addresses` | Firewall IPs, passed as `TF_VAR_allowed_ip_addresses` (never committed) | `[]` |
 | `subscription_id` | Subscription id (not a secret) | in `env/terraform.tfvars` |
-| `vm_size`, `vm_admin_ssh_public_key` | Deployment VM size and SSH public key (`TF_VAR_vm_admin_ssh_public_key`) | `Standard_B2s_v2`, none |
+| `create_deployment_vm` | Make the deployment VM and its roles (off for now: the owner deploys from a laptop) | `false` |
+| `vm_size`, `vm_admin_ssh_public_key` | Deployment VM size and SSH public key, needed only when the VM is on (`TF_VAR_vm_admin_ssh_public_key`) | `Standard_B2s_v2`, none |
 | `create_container_apps`, `web_image_tag`, `api_image_tag` | Make the two apps once the images are pushed and `database-url` exists | `false`, `dev`, `dev` |
 | `enable_web_custom_domain`, `web_custom_domain` | Bind a custom host name with a managed certificate (pass 3) | `false`, `dev.liraspaces.com` |
 | `create_scan_subscription` | Create the Event Grid subscription (second apply) | `false` |

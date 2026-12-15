@@ -345,6 +345,8 @@ module "container_apps" {
 # vm-lira-agent-dev-cin: the deployment agent inside the VNet. It has no public address and no SSH rule:
 # reach it with `az vm run-command` or the serial console. It pushes the images to the private registry.
 module "virtual_machine" {
+  count = var.create_deployment_vm ? 1 : 0
+
   depends_on = [data.azurerm_resource_group.resource_group]
 
   source = "../infra-modules/virtual-machine"
@@ -365,9 +367,11 @@ module "virtual_machine" {
 
 # The VM's identity writes the secret database-url (and reads the database administrator password for the migration).
 resource "azurerm_role_assignment" "vm_key_vault_role_assignment" {
+  count = var.create_deployment_vm ? 1 : 0
+
   scope                = module.key_vault.id
   role_definition_name = "Key Vault Secrets Officer"
-  principal_id         = module.virtual_machine.principal_id
+  principal_id         = module.virtual_machine[0].principal_id
   principal_type       = "ServicePrincipal"
 
   depends_on = [module.virtual_machine, module.key_vault]
@@ -375,9 +379,11 @@ resource "azurerm_role_assignment" "vm_key_vault_role_assignment" {
 
 # The VM's identity may push images (az acr login --identity, then docker push).
 resource "azurerm_role_assignment" "vm_acr_push_role_assignment" {
+  count = var.create_deployment_vm ? 1 : 0
+
   scope                = module.container_registry.id
   role_definition_name = "AcrPush"
-  principal_id         = module.virtual_machine.principal_id
+  principal_id         = module.virtual_machine[0].principal_id
   principal_type       = "ServicePrincipal"
 
   depends_on = [module.virtual_machine, module.container_registry]

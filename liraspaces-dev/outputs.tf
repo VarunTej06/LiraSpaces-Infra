@@ -62,7 +62,7 @@ output "app_insights_name" {
 
 output "virtual_machine_name" {
   description = "Name of the deployment VM."
-  value       = module.virtual_machine.name
+  value       = one(module.virtual_machine[*].name) # null while create_deployment_vm is false
 }
 
 output "app_identity_client_id" {
