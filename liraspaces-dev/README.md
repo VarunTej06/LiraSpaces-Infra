@@ -60,7 +60,7 @@ Upload to `attachments` -> Defender for Storage scans -> Event Grid topic -> que
 
 ### Apply order (the first deploy)
 
-Everything except the web app is private, so Terraform running on a laptop cannot write Key Vault secrets or create storage containers. Switches (in `env/terraform.tfvars` or `-var`): `bootstrap_public_access`, `create_container_apps`, `create_scan_pipeline` (stays false: attachments are stage 5), `create_scan_subscription` (scan pipeline only).
+Everything except the web app is private, so Terraform running on a laptop cannot write Key Vault secrets or create storage containers. For the first deploy the laptop does all the work: while `bootstrap_public_access = true`, Key Vault, the registry, the storage accounts and PostgreSQL accept the IPs in `allowed_ip_addresses` (the private endpoints stay). The VM is not needed yet. Switches (in `env/terraform.tfvars` or `-var`): `bootstrap_public_access`, `create_container_apps`, `create_scan_pipeline` (stays false: attachments are stage 5), `create_scan_subscription` (scan pipeline only).
 
 **Before you start**
 - Roles for the person applying: Owner on `rg-lira-dev-cin`, or Contributor plus Role Based Access Control Administrator (Terraform makes role assignments). Terraform gives the deployer Key Vault Secrets Officer itself. With the scan pipeline on, Defender also needs Security Admin or Owner on the subscription.
@@ -69,15 +69,15 @@ Everything except the web app is private, so Terraform running on a laptop canno
 
 **Pass 1: the base (laptop)**
 1. `bootstrap_public_access = true`, `create_container_apps = false`. `terraform init`, `plan`, then `apply`. This makes Key Vault, registry, PostgreSQL (database `lira`), identity, private endpoints, the Container Apps environment (external, no apps), Log Analytics, Application Insights, the VM and alerts. The VM installs Docker, Node 22 and the Azure CLI at first boot (a few minutes).
-2. Set `bootstrap_public_access = false` and apply again: Key Vault, the registry and storage close. From now on Terraform must run from inside the VNet (the VM), because a refresh reads Key Vault secrets over the data plane.
+2. Keep `bootstrap_public_access = true` for steps 3 to 10 below, then set it to `false` and apply again to close everything. Later Terraform runs must then come from inside the VNet (the VM), or from the laptop with the flag on again.
 
-**On the VM** (reach it with `az vm run-command invoke`, or the serial console: it has no public address)
-3. `az login --identity`. Copy the Lira source to the VM (git clone, or `scp` through run-command).
+**On your laptop, in the Lira repo** (the VM can do the same later, from a shell on it)
+3. `az login`.
 4. Build and push: `az acr login --name acrliradevcin`, then `docker build --build-context database=database -t acrliradevcin.azurecr.io/liraspaces-api:dev api` and `docker build -t acrliradevcin.azurecr.io/liraspaces-web:dev lira-app`, then `docker push` both. The tags must equal `api_image_tag` and `web_image_tag`.
-5. Migrate: read the administrator password from the Key Vault secret made by the PostgreSQL module (`az keyvault secret show`), then `ADMIN_DATABASE_URL=postgres://liraadmin:<pw>@<psql fqdn>:5432/lira?sslmode=require APP_DB_PASSWORD=<new password for lira_app> npm run migrate` in `api` (the database name is `lira`, made by the module; the Lira README shows `postgres`, but the API connects to whichever the URL names).
+5. Migrate: read the administrator password from the Key Vault secret made by the PostgreSQL module (`az keyvault secret show`), then `ADMIN_DATABASE_URL=postgres://liraadmin:<pw>@<psql fqdn>:5432/lira?sslmode=require APP_DB_PASSWORD=<new password for lira_app> npm run migrate` in `api` (the database name is `lira`, made by the module; the Lira README shows `postgres`, but the API connects to whichever the URL names). The server accepts your IP because `bootstrap_public_access` is true. Get the admin password from the secret `psql-lira-dev-cin-admin-password` in Key Vault (also open to your IP).
 6. Write the secret: `az keyvault secret set --vault-name kv-lira-dev-cin --name database-url --value "postgres://lira_app:<pw>@<psql fqdn>:5432/lira"`. Terraform never sees this value.
 
-**Pass 2: the apps (from the VM, or from a laptop with `bootstrap_public_access = true` again)**
+**Pass 2: the apps (from the laptop, with `bootstrap_public_access` still true)**
 7. `create_container_apps = true`, apply. The web app's address is the output `web_origin` (`https://ca-lira-web-dev-cin.<default domain>`); `ALLOWED_ORIGINS` already uses it. If a revision fails to pull or read a secret right after the roles were created, wait a few minutes and restart the revision.
 
 **Pass 3: the custom domain `dev.liraspaces.com` (optional, after pass 2)**

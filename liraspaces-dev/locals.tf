@@ -5,6 +5,15 @@ locals {
 
   # Public access on Key Vault, the registry and the storage accounts only while the owner applies
   # from a laptop (bootstrap_public_access), and then only for the allowed IPs.
+  # PostgreSQL firewall rules for the laptop migration: one rule per allowed IP (a bare IP or a CIDR range), only while
+  # bootstrap_public_access is true. The private endpoint stays either way.
+  postgresql_firewall_rules = var.bootstrap_public_access ? {
+    for index, ip in var.allowed_ip_addresses : "laptop-${index}" => {
+      start_ip_address = cidrhost(strcontains(ip, "/") ? ip : "${ip}/32", 0)
+      end_ip_address   = cidrhost(strcontains(ip, "/") ? ip : "${ip}/32", -1)
+    }
+  } : {}
+
   bootstrap_network_access = var.bootstrap_public_access ? "Enabled" : "Disabled"
 
   # Tags every module call needs: the base tags plus the two this root decides.

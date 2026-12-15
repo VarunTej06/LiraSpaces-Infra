@@ -93,3 +93,5 @@ Detailed history by date, newest last. Read only when you need it. Current state
 - Code: variables `enable_web_custom_domain` (default false) and `web_custom_domain`; resources `azurerm_container_app_environment_managed_certificate.web_managed_certificate` and `azurerm_container_app_custom_domain.web_custom_domain`; `web_origin` follows the domain; `cae` target in `monitor_diagnostics`; outputs `web_default_fqdn` and `custom_domain_verification_id`.
 - Why a third pass: Azure checks the CNAME and the `asuid` TXT record before it issues the certificate, and those values exist only after the environment and the web app exist.
 - Checks: `fmt`, `validate` OK; plan against empty local state 41 to add (base), no error with the domain on. Not applied. The certificate binding order is unverified until a real run.
+
+- Decided: build, push and migrate from the owner's laptop for now; the VM comes later for pipelines. PostgreSQL now follows `bootstrap_public_access` with firewall rules from `allowed_ip_addresses` (local `postgresql_firewall_rules`). Plan 41 to add (off), 42 (on). Not applied.

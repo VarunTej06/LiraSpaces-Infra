@@ -229,10 +229,12 @@ module "postgresql" {
   resource_group_name = data.azurerm_resource_group.resource_group.name
   key_vault_id        = module.key_vault.id
 
-  sku_name                      = "B_Standard_B1ms"
-  storage_mb                    = 32768
-  backup_retention_days         = 7
-  public_network_access_enabled = false
+  sku_name              = "B_Standard_B1ms"
+  storage_mb            = 32768
+  backup_retention_days = 7
+  # Private (private endpoint). While bootstrap_public_access is on, the laptop's IPs may also connect, to run the migration.
+  public_network_access_enabled = var.bootstrap_public_access
+  firewall_rules                = local.postgresql_firewall_rules
 
   tags = merge(local.common_tags, { DataClassification = "Confidential" })
 }
