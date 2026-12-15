@@ -95,7 +95,7 @@ Logs: the console and system logs of both apps go to the Log Analytics workspace
 - Event Grid delivery to a storage account with public access off relies on the `AzureServices` firewall bypass. Whether Defender can publish to a topic with public access off is unconfirmed (see the event-grid README).
 - The Container Apps environment is external: only `ca-lira-web` is public, on its default address (DESIGN.md, 15 Dec 2026; Front Door later). `ca-lira-api` is internal. No private DNS zone is needed for the default domain. Images `liraspaces-web` and `liraspaces-api`, both on port 8080 (`locals.tf`).
 - Application Insights private link scope is future scope.
-- Open: `TRUST_PROXY_HOPS` is left at the API's default (1). The path is client, Container Apps ingress, nginx in the web app, ingress, API: the right number is not confirmed.
+- `TRUST_PROXY_HOPS` is 3 (decided 15 Dec 2026): platform edge, nginx in the web app, platform edge. The default of 1 made every user look like the internal address. Add one when Front Door is put in front.
 - Open: the Container Apps environment sends no console logs anywhere (`logs_destination = "azure-monitor"` has no diagnostic setting yet).
 - Alerts left for later: poison queue depth (the storage queue metric has no per-queue filter).
 

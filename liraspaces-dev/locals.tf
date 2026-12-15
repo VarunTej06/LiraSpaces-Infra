@@ -43,12 +43,14 @@ locals {
   database_url_secret_id = "${trimsuffix(module.key_vault.vault_uri, "/")}/secrets/database-url"
 
   # What the API reads (api/src/config.ts in the Lira repo). DATABASE_SSL stays at its default (require).
-  # ALLOWED_ORIGINS is the web app's public origin (scheme and host only). TRUST_PROXY_HOPS is left at the API's
-  # default (1): see the open question in the README. No STORAGE_* or SCAN_* yet (stage 5).
+  # ALLOWED_ORIGINS is the web app's public origin (scheme and host only). No STORAGE_* or SCAN_* yet (stage 5).
   api_env = {
     PORT            = tostring(local.app_port)
     ALLOWED_ORIGINS = local.web_origin
     COOKIE_SECURE   = "true"
+    # Proxies in front of the API: platform edge, nginx in the web app, platform edge. Found by the first smoke test
+    # (with 1 the API saw only the internal address). Add one when Front Door is put in front.
+    TRUST_PROXY_HOPS = "3"
   }
 
   # The web app (nginx) proxies to the API by its app name inside the environment. STORAGE_ORIGIN stays empty
