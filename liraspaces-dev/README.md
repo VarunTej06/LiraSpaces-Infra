@@ -33,9 +33,9 @@ terraform apply -var-file=env/terraform.tfvars
 | `module.log_analytics`, `module.app_insights` | `log-analytics`, `app-insights` | `log-lira-dev-cin` (1 GB a day cap), `appi-lira-dev-cin` (public ingestion and local auth ON in dev; connection string stored in Key Vault) |
 | `module.key_vault` | `infra-modules/key-vault` | `kv-lira-dev-cin`, private, purge protection off in dev; the caller gets Secrets Officer |
 | `module.identity` | `infra-modules/identity` | `id-lira-api-dev-cin` with Key Vault Secrets User and Blob Data Contributor (attachments) |
-| `module.container_registry` | `infra-modules/container-registry` | `acrliradevcin`, Premium, private (public with the allowed IPs only during a laptop apply); AcrPull for the identity |
+| `module.container_registry` | `infra-modules/container-registry` | `acrliradevcin`, Standard and public (dev only, cost: login and role only, no IP rules, no private endpoint); AcrPull for the identity |
 | `module.postgresql` | `infra-modules/postgresql-flexible` | `psql-lira-dev-cin`, Burstable B1ms, PostgreSQL 16, private; the password is generated and kept in Key Vault |
-| `module.private_dns_zone`, `module.private_endpoint` | `private-dns-zone`, `private-endpoint` | Five privatelink zones; endpoints for Key Vault, registry, PostgreSQL and the two storage accounts (blob, queue) |
+| `module.private_dns_zone`, `module.private_endpoint` | `private-dns-zone`, `private-endpoint` | Four privatelink zones; endpoints for Key Vault, PostgreSQL and the two storage accounts (blob, queue); none for the registry |
 | `module.monitor_diagnostics` | `infra-modules/monitor-diagnostics` | Key Vault, PostgreSQL and registry logs and metrics to Log Analytics |
 | `module.container_apps` | `infra-modules/container-apps` | `cae-lira-dev-cin` (external); `ca-lira-web` (public) and `ca-lira-api` (internal) only when `create_container_apps` is true. The API's `DATABASE_URL` is a Key Vault reference to the secret `database-url` |
 | `module.virtual_machine` | `infra-modules/virtual-machine` | `vm-lira-agent-dev-cin`, no public address; cloud-init installs Docker, Node 22 and the Azure CLI; AcrPush and Key Vault Secrets Officer |
@@ -60,7 +60,7 @@ Upload to `attachments` -> Defender for Storage scans -> Event Grid topic -> que
 
 ### Apply order (the first deploy)
 
-Everything except the web app is private, so Terraform running on a laptop cannot write Key Vault secrets or create storage containers. For the first deploy the laptop does all the work: while `bootstrap_public_access = true`, Key Vault, the registry, the storage accounts and PostgreSQL accept the IPs in `allowed_ip_addresses` (the private endpoints stay). The VM is not needed yet. Switches (in `env/terraform.tfvars` or `-var`): `bootstrap_public_access`, `create_container_apps`, `create_scan_pipeline` (stays false: attachments are stage 5), `create_scan_subscription` (scan pipeline only).
+Everything except the web app is private, so Terraform running on a laptop cannot write Key Vault secrets or create storage containers. For the first deploy the laptop does all the work: while `bootstrap_public_access = true`, Key Vault, the storage accounts and PostgreSQL accept the IPs in `allowed_ip_addresses` (the private endpoints stay). The VM is not needed yet. Switches (in `env/terraform.tfvars` or `-var`): `bootstrap_public_access`, `create_container_apps`, `create_scan_pipeline` (stays false: attachments are stage 5), `create_scan_subscription` (scan pipeline only).
 
 **Before you start**
 - Roles for the person applying: Owner on `rg-lira-dev-cin`, or Contributor plus Role Based Access Control Administrator (Terraform makes role assignments). Terraform gives the deployer Key Vault Secrets Officer itself. With the scan pipeline on, Defender also needs Security Admin or Owner on the subscription.

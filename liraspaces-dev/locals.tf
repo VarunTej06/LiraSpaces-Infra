@@ -97,7 +97,6 @@ locals {
   # The Container Apps default domain needs no zone: the environment is external.
   private_dns_zones = {
     "privatelink.vaultcore.azure.net"         = "vault"
-    "privatelink.azurecr.io"                  = "acr"
     "privatelink.postgres.database.azure.com" = "psql"
     "privatelink.blob.core.windows.net"       = "blob"
     "privatelink.queue.core.windows.net"      = "queue"
@@ -111,11 +110,6 @@ locals {
         target_resource_id = module.key_vault.id
         subresource_names  = ["vault"]
         zone               = "privatelink.vaultcore.azure.net"
-      }
-      acr = {
-        target_resource_id = module.container_registry.id
-        subresource_names  = ["registry"]
-        zone               = "privatelink.azurecr.io"
       }
       psql = {
         target_resource_id = module.postgresql.id

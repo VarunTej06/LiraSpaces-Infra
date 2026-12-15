@@ -95,3 +95,5 @@ Detailed history by date, newest last. Read only when you need it. Current state
 - Checks: `fmt`, `validate` OK; plan against empty local state 41 to add (base), no error with the domain on. Not applied. The certificate binding order is unverified until a real run.
 
 - Decided: build, push and migrate from the owner's laptop for now; the VM comes later for pipelines. PostgreSQL now follows `bootstrap_public_access` with firewall rules from `allowed_ip_addresses` (local `postgresql_firewall_rules`). Plan 41 to add (off), 42 (on). Not applied.
+
+- Apply 1 of dev (owner, laptop): 27 of 42 created; PostgreSQL and the VM failed with SkuNotAvailable (trial subscription not eligible for quota change). Owner will upgrade to pay-as-you-go (support request). Decided: dev registry Standard and public (cost), prod Premium private; DESIGN.md and the dev README updated. Plan with `-replace` on the registry: 19 to add, 4 to destroy (registry, its AcrPull role, the azurecr DNS zone and link).

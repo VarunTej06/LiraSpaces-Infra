@@ -208,11 +208,10 @@ module "container_registry" {
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
 
-  sku = "Premium"
-  # Private by default (the apps and the VM use the private endpoint). While bootstrap_public_access is on,
-  # public access is allowed for the allowed IPs only, so the owner and testers can push from a laptop.
-  public_network_access_enabled = var.bootstrap_public_access
-  allowed_ip_addresses          = var.allowed_ip_addresses
+  # Dev only (DESIGN.md, 15 Dec 2026): Standard and public, to save cost. Access is by Entra login and role (AcrPull for
+  # the apps, Owner or AcrPush to push). No IP rules and no private endpoint; prod uses Premium and stays private.
+  sku                           = "Standard"
+  public_network_access_enabled = true
   pull_principal_ids            = module.identity.principal_ids
 
   tags = local.common_tags
