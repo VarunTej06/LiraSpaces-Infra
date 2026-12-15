@@ -1,5 +1,3 @@
-subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a secret (DESIGN.md section 5)
-
 # Standalone test values (committed: names and ids only, no secrets).
 # Replace the placeholder VNet id with the real dev VNet id from liraspaces-foundation's outputs
 # (the table in CONTRIBUTING.md) before you plan. The value below is a placeholder and will not plan.

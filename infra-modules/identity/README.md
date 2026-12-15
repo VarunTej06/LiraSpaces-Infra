@@ -18,20 +18,13 @@ Creates user-assigned managed identities (one per key, e.g. `web`, `api`) and gi
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`):
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (an environment folder passes names and ids in; the module has no data blocks):
 
 ```hcl
 module "identity" {
   source              = "../infra-modules/identity"
-  subscription_id     = var.subscription_id
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
   identities          = ["web", "api"]
@@ -50,14 +43,11 @@ module "identity" {
 }
 ```
 
-The `# depends_on` line is uncommented once the module provider blocks are removed.
-
 ## Inputs
 
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | `centralindia` / `cin` | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |

@@ -17,21 +17,13 @@ Creates diagnostic settings that send the resource logs and metrics of other Azu
 
 ## Usage
 
-Standalone, from this folder (local state). The `log-analytics` module must be applied first.
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (names and ids are passed in; the module has no data blocks):
 
 ```hcl
 module "diagnostics" {
   source = "../infra-modules/monitor-diagnostics"
-
-  subscription_id            = var.subscription_id
   environment                = var.environment
   log_analytics_workspace_id = module.log_analytics.id
 
@@ -45,7 +37,6 @@ module "diagnostics" {
 
   tags = local.common_tags
 
-  # Uncommented once the module provider blocks are removed (Terraform forbids depends_on until then).
   # depends_on = [module.log_analytics, module.key_vault]
 }
 ```
@@ -55,7 +46,6 @@ module "diagnostics" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location_short` | Only `cin`. There is no `location` or `resource_group_name`: a setting belongs to its target | `string` | `"cin"` | no |
 | `log_analytics_workspace_id` | Workspace resource id | `string` | none | yes |

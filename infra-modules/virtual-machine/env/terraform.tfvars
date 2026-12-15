@@ -1,5 +1,3 @@
-subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a secret
-
 # Standalone test values (committed: names and ids only, no secrets).
 # The role "modtest" gives vm-lira-modtest-dev-cin.
 environment         = "dev"

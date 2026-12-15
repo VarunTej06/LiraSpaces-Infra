@@ -1,10 +1,13 @@
 subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a secret (DESIGN.md section 5)
 
 # dev (committed: names only, no secrets, no IP address).
-# To browse blobs from your laptop set public access and your IP outside git:
-#   attachments_public_network_access = "Enabled" (in this file) and
+# Everything is private. To apply from a laptop (Terraform writes Key Vault secrets, queues and containers
+# over the data plane) set, outside git:
+#   bootstrap_public_access = true (in this file, or -var) and
 #   $env:TF_VAR_allowed_ip_addresses = '["<your-public-ip>"]'
-cors_allowed_origins = [] # add the dev site address when it exists
+# Also set $env:TF_VAR_vm_admin_ssh_public_key (the .pub key of the deployment VM) and $env:TF_VAR_alert_email_receivers.
+bootstrap_public_access = false
+cors_allowed_origins    = [] # add the dev site address when it exists
 
 tags = {
   Application           = "Lira Spaces"
@@ -29,3 +32,8 @@ api_base_url      = "https://api.example.invalid"
 scan_api_audience = "api://309ad858-f44d-4456-a4ec-b633ce1468da" # Application ID URI of the rehearsal Entra app (an identifier, not a secret)
 
 # Alert receivers are never committed: $env:TF_VAR_alert_email_receivers = '{"name":"address"}'
+
+# Container apps: false until the images lira-web and lira-api are pushed to acrliradevcin from the deployment VM.
+create_container_apps = false
+web_image_tag         = "dev"
+api_image_tag         = "dev"

@@ -18,13 +18,7 @@ Creates `privatelink.*` private DNS zones and links each to its VNets, so privat
 
 ## Usage
 
-Standalone: put the real dev VNet id in `env/terraform.tfvars` first (the committed value is a placeholder).
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root:
 
@@ -45,7 +39,6 @@ module "private_dns" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location_short` | Only `cin`; used in link names (zones are global) | `string` | `"cin"` | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |

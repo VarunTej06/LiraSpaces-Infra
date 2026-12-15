@@ -19,24 +19,13 @@ Creates an Ubuntu 24.04 LTS virtual machine with its network card, sign-in by SS
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). Set your SSH **public** key first; it is not committed. If you have no key, make one with `ssh-keygen -t ed25519`.
-
-```powershell
-$env:TF_VAR_admin_ssh_public_key = Get-Content "$HOME\.ssh\id_ed25519.pub" -Raw
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
-
-In bash: `export TF_VAR_admin_ssh_public_key="$(cat ~/.ssh/id_ed25519.pub)"`.
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (an environment folder passes names and ids in; the module has no data blocks):
 
 ```hcl
 module "agent_vm" {
   source = "../infra-modules/virtual-machine"
-
-  subscription_id      = var.subscription_id
   environment          = var.environment
   role                 = "agent"
   resource_group_name  = data.azurerm_resource_group.resource_group.name
@@ -45,7 +34,6 @@ module "agent_vm" {
   admin_ssh_public_key = var.admin_ssh_public_key # set with TF_VAR_admin_ssh_public_key
   tags                 = merge(local.common_tags, { DataClassification = "Internal" })
 
-  # Uncommented once the module provider blocks are removed.
   # depends_on = [data.azurerm_subnet.agents]
 }
 ```
@@ -55,7 +43,6 @@ module "agent_vm" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `role` | What the VM does, e.g. `agent` | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |

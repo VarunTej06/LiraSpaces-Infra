@@ -19,26 +19,18 @@ Because there is no name and no tags, the module has no `location`, `location_sh
 
 ## Usage
 
-Standalone, from this folder (local state; the account must already exist):
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (an environment folder passes the id in; the module has no data blocks):
 
 ```hcl
 module "defender_storage" {
   source             = "../infra-modules/defender-storage"
-  subscription_id    = var.subscription_id
   environment        = var.environment
   storage_account_id = module.storage_account.id # the attachments account only
 
   malware_scanning_cap_gb_per_month = 100
 
-  # Uncommented once the module provider blocks are removed (DESIGN.md section 2).
   # depends_on = [module.storage_account]
 }
 ```
@@ -48,7 +40,6 @@ module "defender_storage" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared`; checked against the account name | `string` | none | yes |
 | `storage_account_id` | Id of the one storage account to scan | `string` | none | yes |
 | `malware_scanning_on_upload_enabled` | Scan blobs on upload | `bool` | `true` | no |

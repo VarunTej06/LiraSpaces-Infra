@@ -17,28 +17,19 @@ Creates the Log Analytics workspace of an environment. Application Insights, dia
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`):
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (names and ids are passed in; the module has no data blocks):
 
 ```hcl
 module "log_analytics" {
   source = "../infra-modules/log-analytics"
-
-  subscription_id     = var.subscription_id
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
   retention_in_days   = 30
   daily_quota_gb      = 1
   tags                = local.common_tags
 
-  # Uncommented once the module provider blocks are removed (Terraform forbids depends_on until then).
   # depends_on = [data.azurerm_resource_group.resource_group]
 }
 ```
@@ -48,7 +39,6 @@ module "log_analytics" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |

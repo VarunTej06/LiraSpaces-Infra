@@ -36,19 +36,14 @@ variable "cors_allowed_origins" {
   default     = []
 }
 
-variable "attachments_public_network_access" {
-  description = "'Disabled' (default) or 'Enabled' for the attachments storage account. Enabled still denies everything except the allowed IPs."
-  type        = string
-  default     = "Disabled"
-
-  validation {
-    condition     = contains(["Enabled", "Disabled"], var.attachments_public_network_access)
-    error_message = "attachments_public_network_access must be 'Enabled' or 'Disabled'."
-  }
+variable "bootstrap_public_access" {
+  description = "false (default): Key Vault and the two storage accounts are private. true: they accept the allowed_ip_addresses only. Needed while the owner applies from a laptop (Terraform writes secrets, queues and containers over the data plane); set it back to false once a run from inside the VNet (the VM) takes over."
+  type        = bool
+  default     = false
 }
 
 variable "allowed_ip_addresses" {
-  description = "Public IPs allowed through the attachments storage firewall when public access is Enabled. Not in tfvars: set TF_VAR_allowed_ip_addresses so an IP is never committed."
+  description = "Public IPs allowed through the firewalls of Key Vault and the storage accounts when bootstrap_public_access is true. Not in tfvars: set TF_VAR_allowed_ip_addresses so an IP is never committed."
   type        = list(string)
   default     = []
 }
@@ -111,4 +106,40 @@ variable "alert_email_receivers" {
   description = "Alert email receivers as name => address. Never put this in a tfvars file (the repository is public): set TF_VAR_alert_email_receivers in the shell."
   type        = map(string)
   sensitive   = true
+}
+
+# ---------- Deployment VM and container apps ----------
+
+variable "vm_size" {
+  description = "Size of the deployment VM. B2s is the cheapest size that runs Docker comfortably."
+  type        = string
+  default     = "Standard_B2s"
+}
+
+variable "vm_admin_ssh_public_key" {
+  description = "SSH public key of the deployment VM's admin user (the .pub file, not the private key). Not in tfvars: set TF_VAR_vm_admin_ssh_public_key, because the key comment often holds a name or an email."
+  type        = string
+
+  validation {
+    condition     = can(regex("^ssh-(rsa|ed25519) ", var.vm_admin_ssh_public_key))
+    error_message = "vm_admin_ssh_public_key must be an OpenSSH public key starting with ssh-rsa or ssh-ed25519."
+  }
+}
+
+variable "create_container_apps" {
+  description = "false (default): only the Container Apps environment is made. true: also ca-lira-web and ca-lira-api, after their images are pushed to the registry (lira-web and lira-api, with the tags below)."
+  type        = bool
+  default     = false
+}
+
+variable "web_image_tag" {
+  description = "Tag of the lira-web image in the registry."
+  type        = string
+  default     = "dev"
+}
+
+variable "api_image_tag" {
+  description = "Tag of the lira-api image in the registry."
+  type        = string
+  default     = "dev"
 }

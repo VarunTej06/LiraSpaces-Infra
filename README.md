@@ -26,7 +26,7 @@ LiraSpaces-Infra/
 2. **Foundation** (`liraspaces-foundation`): per environment, the resource group, the VNet and the subnets. One set of code; the environment is chosen by the `-var-file` and the backend container.
 3. **Environments** (`liraspaces-dev` now; `-prod` to come): separate folders that read the foundation with data blocks and call the service modules. Each has its own state.
 
-Modules sit beside these layers: they hold no state and no data blocks, and each can be run on its own for testing (except the four root-only modules named under "Run a module on its own").
+Modules sit beside these layers: they hold no state and no data blocks, and each module that still has a provider block can be run on its own for testing (the root-only modules named under "Run a module on its own" cannot).
 
 ## Naming convention
 
@@ -176,7 +176,7 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 
 ## Run a module on its own
 
-Every module has a provider block, so it runs from its own folder with local state (git-ignored), except `resource-group`, `virtual-network`, `network-security-group` and `storage-account` (no provider block, used from a root only):
+A module with a provider block runs from its own folder with local state (git-ignored). These have no provider block and are used from a root only (decided 8 and 9 Dec 2026): `resource-group`, `virtual-network`, `network-security-group`, `storage-account` (8 Dec 2026), and `key-vault`, `container-registry`, `identity`, `postgresql-flexible`, `container-apps`, `private-dns-zone`, `private-endpoint`, `monitor-diagnostics`, `virtual-machine`, `alerts`, `event-grid`, `defender-storage`, `function-app`, `log-analytics` and `app-insights` (9 Dec 2026). Every other module runs on its own:
 
 ```
 cd infra-modules/<module>
@@ -191,7 +191,7 @@ terraform destroy -var-file=env/terraform.tfvars
 
 ## Remove a module call
 
-A module that has its own provider block cannot be removed by just deleting its call. First destroy its resources, then delete the block:
+A module that has its own provider block cannot be removed by just deleting its call (the root-only modules can: their calls use `depends_on`). First destroy its resources, then delete the block:
 
 ```
 terraform destroy -target=module.<name>

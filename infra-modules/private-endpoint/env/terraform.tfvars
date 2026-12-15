@@ -1,5 +1,3 @@
-subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a secret (DESIGN.md section 5)
-
 # Standalone test values (committed: names and ids only, no secrets).
 # The ids below are PLACEHOLDERS and will not plan. Fill them from the table in CONTRIBUTING.md:
 #   subnet_id            - the 'pe' subnet id from liraspaces-foundation's outputs

@@ -35,7 +35,7 @@ The inputs that belong to one kind default to `null` and a validation rejects th
 
 ## Usage
 
-Create a test storage account first, by hand (portal or `az storage account create`, private, shared keys off) and delete it afterwards: the `storage-account` module cannot be run on its own. After the apply, give the app's identity (output `principal_id`) its roles in the calling root, not in this module, or no function will start.
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`). After the apply, give the app's identity (output `principal_id`) its roles in the calling root, not in this module, or no function will start.
 
 Classic apps need these roles on the storage account:
 
@@ -69,8 +69,6 @@ From a root, a classic app:
 ```hcl
 module "function_app" {
   source = "../infra-modules/function-app"
-
-  subscription_id           = var.subscription_id
   environment               = var.environment
   role                      = "orders"
   sku_name                  = "EP1"
@@ -81,7 +79,6 @@ module "function_app" {
 
   tags = merge(local.common_tags, { DataClassification = "Internal" })
 
-  # Uncommented once the module provider blocks are removed.
   # depends_on = [module.functions_storage]
 }
 ```
@@ -91,8 +88,6 @@ From a root, a Flex Consumption app:
 ```hcl
 module "function_app" {
   source = "../infra-modules/function-app"
-
-  subscription_id           = var.subscription_id
   environment               = var.environment
   role                      = "scan"
   sku_name                  = "FC1"
@@ -107,7 +102,6 @@ module "function_app" {
 
   tags = merge(local.common_tags, { DataClassification = "Internal" })
 
-  # Uncommented once the module provider blocks are removed.
   # depends_on = [module.functions_storage]
 }
 ```
@@ -117,7 +111,6 @@ module "function_app" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `role` | What it does, e.g. `web` or `scan`; part of every name | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |

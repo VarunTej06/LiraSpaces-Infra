@@ -34,3 +34,39 @@ output "scan_function_principal_id" {
   description = "Object id of the scan Function's system-assigned identity (for the API's SCAN_FUNCTION_PRINCIPAL_ID)."
   value       = module.function_app.principal_id
 }
+
+output "key_vault_name" {
+  description = "Name of the Key Vault."
+  value       = module.key_vault.name
+}
+
+output "container_registry_login_server" {
+  description = "Login server of the registry (acrliradevcin.azurecr.io): the images are pushed here."
+  value       = module.container_registry.login_server
+}
+
+output "postgresql_server_name" {
+  description = "Name of the PostgreSQL Flexible Server."
+  value       = module.postgresql.name
+}
+
+output "container_apps_environment_name" {
+  description = "Name of the Container Apps environment."
+  value       = module.container_apps.environment_name
+}
+
+output "app_insights_name" {
+  description = "Name of Application Insights."
+  value       = module.app_insights.name
+}
+
+output "virtual_machine_name" {
+  description = "Name of the deployment VM."
+  value       = module.virtual_machine.name
+}
+
+output "app_identity_client_id" {
+  description = "Client id of id-lira-api-dev-cin (an identifier, not a secret)."
+  value       = module.identity.client_ids["api"]
+}
+
