@@ -78,7 +78,9 @@ resource "azurerm_storage_account" "storage_account" {
     }
 
     # CreatedDate comes from timestamp(); ignoring it keeps later plans clean.
-    ignore_changes = [tags["CreatedDate"]]
+    # private_link_access: Defender for Storage adds a resource access rule for its data scanner by itself when malware
+    # scanning is on; Terraform must not remove it (that would stop the scanning).
+    ignore_changes = [tags["CreatedDate"], network_rules[0].private_link_access]
   }
 }
 

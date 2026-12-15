@@ -189,7 +189,6 @@ locals {
   # Queue-level and container-level scopes (ids built from the account ids; no data blocks).
   scan_queue_scope        = var.create_scan_pipeline ? "${module.function_storage[0].id}/queueServices/default/queues/${local.scan_queue_name}" : null
   scan_poison_queue_scope = var.create_scan_pipeline ? "${module.function_storage[0].id}/queueServices/default/queues/${local.scan_poison_queue_name}" : null
-  dead_letter_scope       = var.create_scan_pipeline ? "${module.function_storage[0].id}/blobServices/default/containers/${module.event_grid[0].dead_letter_container_name}" : null
 
   # The Function identity's roles: descriptive key => scope and role.
   function_roles = var.create_scan_pipeline ? merge(
@@ -207,9 +206,10 @@ locals {
     }
   ) : {}
 
-  # The Event Grid topic identity's roles.
+  # The Event Grid topic identity's roles. Account scope on purpose: Event Grid's delivery check
+  # failed ("Managed Identity Authorization Error") with the same roles at queue and container scope.
   event_grid_roles = var.create_scan_pipeline ? {
-    scan_queue_sender       = { scope = local.scan_queue_scope, role = "Storage Queue Data Message Sender" }
-    dead_letter_contributor = { scope = local.dead_letter_scope, role = "Storage Blob Data Contributor" }
+    scan_queue_sender       = { scope = module.function_storage[0].id, role = "Storage Queue Data Message Sender" }
+    dead_letter_contributor = { scope = module.function_storage[0].id, role = "Storage Blob Data Contributor" }
   } : {}
 }

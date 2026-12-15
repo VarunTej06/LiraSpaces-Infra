@@ -70,6 +70,7 @@ module "attachments_storage" {
 
 ## Security
 
+- Defender for Storage adds a resource access rule (`private_link_access`) for its data scanner when malware scanning is on; the module ignores changes to that block so Terraform does not remove it.
 - Network exposure: public access is off by default; when on, the firewall denies everything except the listed addresses and subnets (`AzureServices` bypass). `network_default_action = "Allow"` opens it to any address for browsers that use short-lived links (dev attachments only); requests still need an Entra token or a signed link.
 - Identity and access: Microsoft Entra ID only (shared keys off, OAuth default). A caller needs a data role such as `Storage Blob Data Contributor` to read or write blobs.
 - Encryption and TLS: TLS 1.2 minimum, HTTPS only, no anonymous blob access.

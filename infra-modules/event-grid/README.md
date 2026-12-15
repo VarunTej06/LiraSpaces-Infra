@@ -41,7 +41,7 @@ The topic identity (`principal_id` output) needs two roles on the Function's sto
 
 | Role | Scope | Why |
 |---|---|---|
-| Storage Queue Data Message Sender | `queue_storage_account_id` | Put messages on the queue |
+| Storage Queue Data Message Sender | `queue_storage_account_id` (account scope; queue scope fails the delivery check) | Put messages on the queue |
 | Storage Blob Data Contributor | the dead-letter container (or its account) | Write dead-lettered events |
 
 The identity exists only after the topic is created, but the subscription checks delivery at creation. In practice the roles must exist before the subscription. Because the subscription is inside this module, split it in two steps: apply with `create_event_subscription = false` (topic, queues and container only), which also creates the role assignments in the calling root (they reference `module.event_grid.principal_id`), then set it to `true` and apply again. Roles can take a few minutes to take effect, so a first failure may succeed on retry. The root's role assignments should come before anything that depends on the subscription via an explicit `depends_on`.

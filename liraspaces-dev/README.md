@@ -55,8 +55,8 @@ Upload to `attachments` -> Defender for Storage scans -> Event Grid topic -> que
 | Function | Storage Queue Data Reader, Storage Queue Data Message Processor | queue `scan-results` (queue scope `<account id>/queueServices/default/queues/<name>`) |
 | Function | Storage Queue Data Message Sender | queue `scan-results-poison` |
 | Function | Storage Blob Data Contributor | containers `attachments` and `quarantine` on `saliraattachdevcin` |
-| Event Grid topic | Storage Queue Data Message Sender | queue `scan-results` |
-| Event Grid topic | Storage Blob Data Contributor | container `scan-deadletter` |
+| Event Grid topic | Storage Queue Data Message Sender | `salirafuncdevcin` (account; queue scope failed Event Grid's delivery check) |
+| Event Grid topic | Storage Blob Data Contributor | `salirafuncdevcin` (account; same reason) |
 
 ### Apply order (the first deploy)
 

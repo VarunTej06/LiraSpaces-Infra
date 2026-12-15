@@ -24,7 +24,7 @@ tags = {
 # Attachment malware-scan pipeline (ADR-0016), only with create_scan_pipeline = true.
 # Keep false on the first apply: the Event Grid topic identity must get its roles before the event
 # subscription exists. After the first apply succeeds, set it to true and apply again.
-create_scan_subscription = false
+create_scan_subscription = true
 
 # The malware-scan pipeline is on (DESIGN.md, 15 Dec 2026, attachments and scan in dev). Defender scans at most 1 GB a month in dev.
 create_scan_pipeline              = true
