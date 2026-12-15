@@ -282,9 +282,9 @@ module "private_endpoint" {
 # 5. Diagnostics, apps, the deployment VM, alerts
 # ---------------------------------------------------------------------------
 
-# Resource logs and metrics of Key Vault, PostgreSQL and the registry, sent to Log Analytics.
+# Resource logs and metrics of Key Vault, PostgreSQL, the registry and the Container Apps environment, sent to Log Analytics.
 module "monitor_diagnostics" {
-  depends_on = [module.log_analytics, module.key_vault, module.postgresql, module.container_registry]
+  depends_on = [module.log_analytics, module.key_vault, module.postgresql, module.container_registry, module.container_apps]
 
   source = "../infra-modules/monitor-diagnostics"
 
@@ -304,6 +304,12 @@ module "monitor_diagnostics" {
     }
     acr = {
       target_resource_id  = module.container_registry.id
+      log_category_groups = ["allLogs"]
+      metric_categories   = ["AllMetrics"]
+    }
+    # Console and system logs of the apps (what the containers print) go to Log Analytics.
+    cae = {
+      target_resource_id  = module.container_apps.environment_id
       log_category_groups = ["allLogs"]
       metric_categories   = ["AllMetrics"]
     }
@@ -500,4 +506,35 @@ module "alerts" {
   )
 
   tags = local.common_tags
+}
+
+# ---------------------------------------------------------------------------
+# Group 6: custom domain of the web app (step 3, after the apps exist and DNS is set)
+# ---------------------------------------------------------------------------
+
+# Azure-managed certificate for the custom domain. Azure checks the CNAME and asuid TXT records first,
+# so the records must exist before enable_web_custom_domain is turned on.
+resource "azurerm_container_app_environment_managed_certificate" "web_managed_certificate" {
+  count = var.enable_web_custom_domain && var.create_container_apps ? 1 : 0
+
+  name                         = "cert-lira-web-${var.environment}-${var.location_short}"
+  container_app_environment_id = module.container_apps.environment_id
+  subject_name                 = var.web_custom_domain
+  domain_control_validation    = "CNAME"
+  tags                         = local.common_tags
+
+  lifecycle {
+    # CreatedDate comes from timestamp(); ignoring it keeps later plans clean.
+    ignore_changes = [tags["CreatedDate"]]
+  }
+}
+
+# Binds the host name to ca-lira-web with that certificate (SNI).
+resource "azurerm_container_app_custom_domain" "web_custom_domain" {
+  count = var.enable_web_custom_domain && var.create_container_apps ? 1 : 0
+
+  name                                     = var.web_custom_domain
+  container_app_id                         = module.container_apps.app_ids["web"]
+  container_app_environment_certificate_id = azurerm_container_app_environment_managed_certificate.web_managed_certificate[0].id
+  certificate_binding_type                 = "SniEnabled"
 }

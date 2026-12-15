@@ -139,3 +139,20 @@ variable "api_image_tag" {
   type        = string
   default     = "dev"
 }
+
+variable "enable_web_custom_domain" {
+  description = "false (default): the web app uses only its azurecontainerapps.io address. true: also bind web_custom_domain with an Azure-managed certificate. Turn on only after the CNAME and asuid TXT records exist (see the dev README) and create_container_apps is true."
+  type        = bool
+  default     = false
+}
+
+variable "web_custom_domain" {
+  description = "Public host name of the web app, for example dev.liraspaces.com."
+  type        = string
+  default     = "dev.liraspaces.com"
+
+  validation {
+    condition     = can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?[.])+[a-z]{2,}$", var.web_custom_domain))
+    error_message = "web_custom_domain must be a lower-case host name such as dev.liraspaces.com."
+  }
+}

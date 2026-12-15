@@ -80,6 +80,13 @@ Everything except the web app is private, so Terraform running on a laptop canno
 **Pass 2: the apps (from the VM, or from a laptop with `bootstrap_public_access = true` again)**
 7. `create_container_apps = true`, apply. The web app's address is the output `web_origin` (`https://ca-lira-web-dev-cin.<default domain>`); `ALLOWED_ORIGINS` already uses it. If a revision fails to pull or read a secret right after the roles were created, wait a few minutes and restart the revision.
 
+**Pass 3: the custom domain `dev.liraspaces.com` (optional, after pass 2)**
+8. Read the two outputs `web_default_fqdn` and `custom_domain_verification_id`.
+9. In the DNS of `liraspaces.com` (the owner's hosting provider) add: a `CNAME` record named `dev` pointing to `web_default_fqdn`, and a `TXT` record named `asuid.dev` with the value of `custom_domain_verification_id`. Wait until both answer (`nslookup`).
+10. Set `enable_web_custom_domain = true` and apply. Azure issues a managed certificate and binds `dev.liraspaces.com` to `ca-lira-web-dev-cin`. `ALLOWED_ORIGINS` becomes `https://dev.liraspaces.com`, so the API revision restarts. Steps 8 to 10 were planned but not applied: check the certificate step on the first real run.
+
+Logs: the console and system logs of both apps go to the Log Analytics workspace (diagnostic setting `diag-lira-cae-dev-cin`). In the workspace, query the tables `ContainerAppConsoleLogs_CL` and `ContainerAppSystemLogs_CL`.
+
 ### Before the pipeline works
 
 - `scan_api_audience` (scan pipeline only) is the Application ID URI of the Entra app; the Function's `API_BASE_URL` is the web app's public address (`web_origin`).
@@ -103,6 +110,7 @@ Everything except the web app is private, so Terraform running on a laptop canno
 | `subscription_id` | Subscription id (not a secret) | in `env/terraform.tfvars` |
 | `vm_size`, `vm_admin_ssh_public_key` | Deployment VM size and SSH public key (`TF_VAR_vm_admin_ssh_public_key`) | `Standard_B2s`, none |
 | `create_container_apps`, `web_image_tag`, `api_image_tag` | Make the two apps once the images are pushed and `database-url` exists | `false`, `dev`, `dev` |
+| `enable_web_custom_domain`, `web_custom_domain` | Bind a custom host name with a managed certificate (pass 3) | `false`, `dev.liraspaces.com` |
 | `create_scan_subscription` | Create the Event Grid subscription (second apply) | `false` |
 | `malware_scanning_cap_gb_per_month` | Defender scan cap, GB a month (`-1` unlimited) | `100` |
 | `create_scan_pipeline` | Make the malware-scan pipeline (stage 5; false for the first deploy) | `false` |

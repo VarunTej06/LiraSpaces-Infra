@@ -26,7 +26,8 @@ locals {
   # The public address of the web app: <app name>.<default domain of the environment>. The environment is external
   # (only the web app has external ingress), so this is the one address people use. It is known once the environment
   # exists. Front Door replaces it later.
-  web_origin = "https://${local.web_app_name}.${module.container_apps.default_domain}"
+  # With the custom domain on, people (and the API's CORS check) use that name instead.
+  web_origin = "https://${var.enable_web_custom_domain ? var.web_custom_domain : "${local.web_app_name}.${module.container_apps.default_domain}"}"
 
   # The versionless address of the secret database-url. The VM writes it after the migration (never Terraform),
   # so only the address is built here and Terraform never reads the value.

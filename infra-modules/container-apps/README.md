@@ -99,6 +99,7 @@ module "diagnostics" {
 | `environment_id` | Resource id of the environment |
 | `environment_name` | Name of the environment |
 | `default_domain` | Domain of the environment |
+| `custom_domain_verification_id` | Value of the TXT record `asuid.<host name>` for a custom domain |
 | `static_ip_address` | IP address of the environment |
 | `app_ids` | App ids, keyed by app key |
 | `app_fqdns` | Ingress host names, keyed by app key |

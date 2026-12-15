@@ -75,3 +75,12 @@ output "web_origin" {
   value       = local.web_origin
 }
 
+output "web_default_fqdn" {
+  description = "Default address of the web app: the target of the CNAME record for the custom domain. Empty until create_container_apps is true."
+  value       = try(module.container_apps.app_fqdns["web"], null)
+}
+
+output "custom_domain_verification_id" {
+  description = "Value of the TXT record asuid.<custom domain> that proves the domain is yours (an identifier, not a secret)."
+  value       = module.container_apps.custom_domain_verification_id
+}

@@ -87,3 +87,9 @@ Detailed history by date, newest last. Read only when you need it. Current state
 - Checks run: `fmt -check`, `validate`, and `plan` against an empty local state (state firewall blocked this machine): 40 to add, 43 with `create_container_apps`, 61 with `create_scan_pipeline`, no cycle. Not run: `tflint`, `trivy`, `checkov` (not installed), a plan against the real state.
 - Open: `TRUST_PROXY_HOPS`; container logs; friends' IPs for PostgreSQL stay VM-only; whether the environment can return to internal behind Front Door.
 
+## 15 Dec 2026 (later): custom domain and logs
+
+- Decided with the owner: `dev.liraspaces.com` on the web app with an Azure-managed certificate; DNS for `liraspaces.com` is at the owner's hosting provider; logs wanted; database name `lira`; remote backend only (temporary local backend files were for plan checks and are removed).
+- Code: variables `enable_web_custom_domain` (default false) and `web_custom_domain`; resources `azurerm_container_app_environment_managed_certificate.web_managed_certificate` and `azurerm_container_app_custom_domain.web_custom_domain`; `web_origin` follows the domain; `cae` target in `monitor_diagnostics`; outputs `web_default_fqdn` and `custom_domain_verification_id`.
+- Why a third pass: Azure checks the CNAME and the `asuid` TXT record before it issues the certificate, and those values exist only after the environment and the web app exist.
+- Checks: `fmt`, `validate` OK; plan against empty local state 41 to add (base), no error with the domain on. Not applied. The certificate binding order is unverified until a real run.
