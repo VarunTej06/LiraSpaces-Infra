@@ -67,8 +67,11 @@ module "function_storage" {
 # The Event Grid custom topic Defender publishes to, plus the queues and the dead-letter container.
 module "event_grid" {
   count = var.create_scan_pipeline ? 1 : 0
+
   depends_on = [module.function_storage]
+
   source = "../infra-modules/event-grid"
+
   environment         = var.environment
   role                = "scan"
   resource_group_name = data.azurerm_resource_group.resource_group.name
@@ -81,16 +84,21 @@ module "event_grid" {
 
   # False on the first apply: the topic identity needs its roles before the subscription exists.
   create_event_subscription = var.create_scan_subscription
+
   tags = local.common_tags
 }
 
 # Defender for Storage malware scanning: ONLY the attachments account, never the whole subscription.
 module "defender_storage" {
   count = var.create_scan_pipeline && var.defender_storage_enabled ? 1 : 0
+
   depends_on = [module.attachments_storage, module.event_grid]
+
   source = "../infra-modules/defender-storage"
+
   environment        = var.environment
   storage_account_id = module.attachments_storage.id
+
   malware_scanning_cap_gb_per_month = var.malware_scanning_cap_gb_per_month
   scan_results_event_grid_topic_id  = module.event_grid[0].topic_id
 }
@@ -102,11 +110,14 @@ module "defender_storage" {
 # Log Analytics workspace (log-lira-dev-cin): the minimal dev setup, a 1 GB a day cap.
 module "log_analytics" {
   depends_on = [data.azurerm_resource_group.resource_group]
+
   source = "../infra-modules/log-analytics"
+
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
   retention_in_days   = 30
   daily_quota_gb      = 1
+
   tags = local.common_tags
 }
 
@@ -116,14 +127,19 @@ module "log_analytics" {
 # connection string alone can send telemetry.
 module "app_insights" {
   depends_on = [module.log_analytics, module.key_vault]
+
   source = "../infra-modules/app-insights"
+
   environment                = var.environment
   resource_group_name        = data.azurerm_resource_group.resource_group.name
   log_analytics_workspace_id = module.log_analytics.id
+
   public_network_access_enabled = true
   local_authentication_enabled  = true
+
   write_connection_string_secret = true
   key_vault_id                   = module.key_vault.id
+
   tags = local.common_tags
 }
 
@@ -135,10 +151,13 @@ module "app_insights" {
 # reads secrets and writes blobs. The web app uses it too, because one registry identity serves the environment.
 module "identity" {
   depends_on = [data.azurerm_resource_group.resource_group, module.attachments_storage, module.key_vault]
+
   source = "../infra-modules/identity"
+
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
   identities          = ["api"]
+
   role_assignments = {
     api-kv-secrets = {
       identity_key         = "api"
@@ -158,10 +177,13 @@ module "identity" {
 # kv-lira-dev-cin: private. Purge protection is off and soft delete is 7 days in dev, so a destroy leaves nothing behind.
 module "key_vault" {
   depends_on = [data.azurerm_resource_group.resource_group]
+
   source = "../infra-modules/key-vault"
+
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
   tenant_id           = data.azurerm_client_config.current.tenant_id
+
   purge_protection_enabled   = false
   soft_delete_retention_days = 7
 
@@ -184,7 +206,9 @@ module "key_vault" {
 # acrliradevcin: Premium, private (a private registry needs Premium). The app identity may pull from it.
 module "container_registry" {
   depends_on = [data.azurerm_resource_group.resource_group, module.identity]
+
   source = "../infra-modules/container-registry"
+
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
 
@@ -193,6 +217,7 @@ module "container_registry" {
   sku                           = "Standard"
   public_network_access_enabled = true
   pull_principal_ids            = module.identity.principal_ids
+
   tags = local.common_tags
 }
 
