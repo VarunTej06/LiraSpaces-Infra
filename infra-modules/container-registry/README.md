@@ -18,20 +18,13 @@ Creates the Azure Container Registry that stores the Liraspaces web and API imag
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`):
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (an environment folder passes names and ids in; the module has no data blocks):
 
 ```hcl
 module "container_registry" {
   source              = "../infra-modules/container-registry"
-  subscription_id     = var.subscription_id
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
 
@@ -47,20 +40,18 @@ module "container_registry" {
 }
 ```
 
-The `# depends_on` line is uncommented once the module provider blocks are removed.
-
 ## Inputs
 
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | `centralindia` / `cin` | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |
 | `unique_suffix` | Empty or two digits, placed before the region when the name is taken | `string` | `""` | no |
 | `sku` | `Basic`, `Standard` or `Premium` | `string` | `"Premium"` | no |
 | `public_network_access_enabled` | `false` needs Premium (a precondition) | `bool` | `false` | no |
+| `allowed_ip_addresses` | IPs or CIDRs allowed in while public access is on (Premium only; ignored while it is off); with entries everything else is denied. Sensitive; `TF_VAR_allowed_ip_addresses`. IP rules are ignored after creation (`ignore_changes`), so portal edits stay | `list(string)` | `[]` | no |
 | `pull_principal_ids` | Map of fixed label to principal id (managed identity or service principal) given `AcrPull` | `map(string)` | `{}` | no |
 | `tags` | Caller tags: all 12 required keys, no `@` in values; `Environment` must equal `environment` | `map(string)` | none | yes |
 <!-- END_TF_DOCS -->

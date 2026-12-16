@@ -1,13 +1,3 @@
-variable "subscription_id" {
-  description = "Azure subscription id (a GUID, not a secret) for the provider. Its value is set in the env tfvars file."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.subscription_id))
-    error_message = "subscription_id must be a GUID such as 00000000-0000-0000-0000-000000000000."
-  }
-}
-
 # ---------- Naming inputs ----------
 
 variable "environment" {
@@ -110,5 +100,17 @@ variable "tags" {
   validation {
     condition     = !anytrue([for v in values(var.tags) : strcontains(v, "@")])
     error_message = "Tag values must not contain '@': the repository is public, so no emails (first names or usernames only)."
+  }
+}
+
+variable "allowed_ip_addresses" {
+  description = "Public IPv4 addresses or CIDR ranges allowed to reach the registry while public access is on (Premium only). Empty (the default) sets no rule. With entries, everything else is denied. Personal values: NOT in tfvars, set TF_VAR_allowed_ip_addresses. Rules are ignored after creation, so addresses added by hand in the portal stay."
+  type        = list(string)
+  default     = []
+  sensitive   = true
+
+  validation {
+    condition     = alltrue([for ip in var.allowed_ip_addresses : can(cidrhost(strcontains(ip, "/") ? ip : "${ip}/32", 0))])
+    error_message = "Each entry must be a valid IPv4 address or CIDR block."
   }
 }

@@ -13,10 +13,3 @@ terraform {
     }
   }
 }
-
-# A provider block lives here so the module can be run on its own from this folder.
-# The subscription id is the variable subscription_id, whose value is in the env tfvars file.
-provider "azurerm" {
-  subscription_id = var.subscription_id
-  features {}
-}

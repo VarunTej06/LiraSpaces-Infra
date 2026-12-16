@@ -19,21 +19,13 @@ Creates the action group that emails the team, and the metric and log query aler
 
 ## Usage
 
-Standalone, from this folder (local state). Apply `log-analytics` and `app-insights` first, and set the receivers in your shell (`export TF_VAR_email_receivers='{"tester"="<your address>"}'`).
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (names and ids are passed in; the module has no data blocks):
 
 ```hcl
 module "alerts" {
   source = "../infra-modules/alerts"
-
-  subscription_id     = var.subscription_id
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
   email_receivers     = var.email_receivers # a sensitive root variable, set with TF_VAR_email_receivers
@@ -49,7 +41,6 @@ module "alerts" {
 
   tags = local.common_tags
 
-  # Uncommented once the module provider blocks are removed (Terraform forbids depends_on until then).
   # depends_on = [module.log_analytics, module.app_insights]
 }
 ```
@@ -59,7 +50,6 @@ module "alerts" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |

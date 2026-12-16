@@ -30,25 +30,14 @@ variable "location_short" {
   }
 }
 
-variable "cors_allowed_origins" {
-  description = "Site addresses allowed to call the attachments storage from a browser, e.g. [\"https://dev.example.com\"]. Empty means no CORS rule."
-  type        = list(string)
-  default     = []
-}
-
-variable "attachments_public_network_access" {
-  description = "'Disabled' (default) or 'Enabled' for the attachments storage account. Enabled still denies everything except the allowed IPs."
-  type        = string
-  default     = "Disabled"
-
-  validation {
-    condition     = contains(["Enabled", "Disabled"], var.attachments_public_network_access)
-    error_message = "attachments_public_network_access must be 'Enabled' or 'Disabled'."
-  }
+variable "bootstrap_public_access" {
+  description = "false (default): Key Vault and the two storage accounts are private. true: they accept the allowed_ip_addresses only. Needed while the owner applies from a laptop (Terraform writes secrets, queues and containers over the data plane); set it back to false once a run from inside the VNet (the VM) takes over."
+  type        = bool
+  default     = false
 }
 
 variable "allowed_ip_addresses" {
-  description = "Public IPs allowed through the attachments storage firewall when public access is Enabled. Not in tfvars: set TF_VAR_allowed_ip_addresses so an IP is never committed."
+  description = "Public IPs allowed through the firewalls of Key Vault and the storage accounts when bootstrap_public_access is true. Not in tfvars: set TF_VAR_allowed_ip_addresses so an IP is never committed."
   type        = list(string)
   default     = []
 }
@@ -70,8 +59,20 @@ variable "tags" {
 
 # ---------- Attachment malware-scan pipeline (ADR-0016) ----------
 
+variable "create_scan_pipeline" {
+  description = "false (default): the malware-scan pipeline is left out (Event Grid, Defender for Storage, the Function and its storage, their roles and alerts). true: all of it is made. Out of the first deploy: the API cannot use attachments yet (stage 5)."
+  type        = bool
+  default     = false
+}
+
+variable "defender_storage_enabled" {
+  description = "With create_scan_pipeline: false removes the Defender for Storage plan on the attachments account (about Rs 910 a month) and leaves the rest of the pipeline; true (default) keeps it. A file is not scanned while it is off."
+  type        = bool
+  default     = true
+}
+
 variable "create_scan_subscription" {
-  description = "Create the Event Grid event subscription. Keep false on the first apply, so the topic identity gets its two roles first; set true and apply again."
+  description = "Create the Event Grid event subscription (only with create_scan_pipeline). Keep false on the first apply, so the topic identity gets its two roles first; set true and apply again."
   type        = bool
   default     = false
 }
@@ -84,16 +85,6 @@ variable "malware_scanning_cap_gb_per_month" {
   validation {
     condition     = var.malware_scanning_cap_gb_per_month == -1 || (var.malware_scanning_cap_gb_per_month >= 1 && floor(var.malware_scanning_cap_gb_per_month) == var.malware_scanning_cap_gb_per_month)
     error_message = "malware_scanning_cap_gb_per_month must be a whole number of at least 1, or -1 for unlimited."
-  }
-}
-
-variable "api_base_url" {
-  description = "Public https address of the Lira API the scan Function calls (no trailing slash). The owner sets the real address."
-  type        = string
-
-  validation {
-    condition     = can(regex("^https://[^/ ]+$", var.api_base_url))
-    error_message = "api_base_url must start with https:// and have no path or trailing slash, e.g. https://api.example.invalid."
   }
 }
 
@@ -111,4 +102,74 @@ variable "alert_email_receivers" {
   description = "Alert email receivers as name => address. Never put this in a tfvars file (the repository is public): set TF_VAR_alert_email_receivers in the shell."
   type        = map(string)
   sensitive   = true
+}
+
+# ---------- Deployment VM and container apps ----------
+
+variable "create_deployment_vm" {
+  description = "false (default): no deployment VM (the owner deploys from a laptop). true: make vm-lira-agent-dev-cin and its roles; then vm_admin_ssh_public_key is required."
+  type        = bool
+  default     = false
+}
+
+variable "vm_size" {
+  description = "Size of the deployment VM. B2s is the cheapest size that runs Docker comfortably."
+  type        = string
+  default     = "Standard_B2s_v2"
+}
+
+variable "vm_admin_ssh_public_key" {
+  description = "SSH public key of the deployment VM's admin user (the .pub file, not the private key). Not in tfvars: set TF_VAR_vm_admin_ssh_public_key, because the key comment often holds a name or an email."
+  type        = string
+  default     = null # only needed with create_deployment_vm = true
+
+  validation {
+    condition     = var.vm_admin_ssh_public_key == null || can(regex("^ssh-(rsa|ed25519) ", var.vm_admin_ssh_public_key))
+    error_message = "vm_admin_ssh_public_key must be an OpenSSH public key starting with ssh-rsa or ssh-ed25519."
+  }
+}
+
+variable "google_client_id" {
+  description = "Client id of the Google OAuth client the API uses for Google sign-in and the connected Google account (an identifier, not a secret). The client secret and TOKEN_ENCRYPTION_KEY come from the Key Vault secrets google-client-secret and token-encryption-key; the API needs all four together."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]+-[a-z0-9]+[.]apps[.]googleusercontent[.]com$", var.google_client_id))
+    error_message = "google_client_id must look like 123456789-abc123.apps.googleusercontent.com."
+  }
+}
+
+variable "create_container_apps" {
+  description = "false (default): only the Container Apps environment is made. true: also ca-lira-web and ca-lira-api, after their images are pushed to the registry (lira-web and lira-api, with the tags below)."
+  type        = bool
+  default     = false
+}
+
+variable "web_image_tag" {
+  description = "Tag of the lira-web image in the registry."
+  type        = string
+  default     = "dev"
+}
+
+variable "api_image_tag" {
+  description = "Tag of the lira-api image in the registry."
+  type        = string
+  default     = "dev"
+}
+
+variable "enable_web_custom_domain" {
+  description = "false (default): the web app uses only its azurecontainerapps.io address. true: also bind web_custom_domain with an Azure-managed certificate. Turn on only after the CNAME and asuid TXT records exist (see the dev README) and create_container_apps is true."
+  type        = bool
+  default     = false
+}
+
+variable "web_custom_domain" {
+  description = "Public host name of the web app, for example dev.liraspaces.com."
+  type        = string
+  default     = "dev.liraspaces.com"
+
+  validation {
+    condition     = can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?[.])+[a-z]{2,}$", var.web_custom_domain))
+    error_message = "web_custom_domain must be a lower-case host name such as dev.liraspaces.com."
+  }
 }

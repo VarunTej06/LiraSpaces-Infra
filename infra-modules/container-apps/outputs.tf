@@ -27,3 +27,8 @@ output "app_fqdns" {
   description = "Ingress host name of each app, keyed by the app key."
   value       = { for key, app in azurerm_container_app.container_app : key => app.ingress[0].fqdn }
 }
+
+output "custom_domain_verification_id" {
+  description = "Verification id of the environment: the value of the TXT record asuid.<host name> for a custom domain."
+  value       = azurerm_container_app_environment.container_app_environment.custom_domain_verification_id
+}

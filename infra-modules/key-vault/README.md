@@ -18,23 +18,13 @@ Creates the Key Vault that holds Liraspaces secrets (database password, OAuth cl
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`):
-
-Set the real `tenant_id` in `env/terraform.tfvars` first (`az account show --query tenantId -o tsv`), and your IP in the environment variable.
-
-```bash
-export TF_VAR_allowed_ip_addresses='["<your public IP>"]'
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (an environment folder passes names and ids in; the module has no data blocks):
 
 ```hcl
 module "key_vault" {
   source              = "../infra-modules/key-vault"
-  subscription_id     = var.subscription_id
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
   tenant_id           = data.azurerm_client_config.current.tenant_id
@@ -55,14 +45,11 @@ module "key_vault" {
 }
 ```
 
-The `# depends_on` line is uncommented once the module provider blocks are removed.
-
 ## Inputs
 
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | `centralindia` / `cin` | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |

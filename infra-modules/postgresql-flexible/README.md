@@ -21,26 +21,13 @@ Creates the PostgreSQL Flexible Server and the `lira` database for Liraspaces. T
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`):
-
-First apply the `key-vault` module with its test tfvars and give yourself `Key Vault Secrets Officer` on that vault. Check `key_vault_id` in `env/terraform.tfvars`.
-
-```bash
-# optional, to connect from your laptop
-export TF_VAR_firewall_rules='{"my-laptop":{"start_ip_address":"<your public IP>","end_ip_address":"<your public IP>"}}'
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
-
-After any failed first apply, raise `password_version` to `2` (in `env/terraform.tfvars`) before applying again, so the server and Key Vault are sure to hold the same password.
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (an environment folder passes names and ids in; the module has no data blocks):
 
 ```hcl
 module "postgresql" {
   source              = "../infra-modules/postgresql-flexible"
-  subscription_id     = var.subscription_id
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
   key_vault_id        = module.key_vault.id
@@ -54,14 +41,11 @@ module "postgresql" {
 }
 ```
 
-The `# depends_on` line is uncommented once the module provider blocks are removed.
-
 ## Inputs
 
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | `centralindia` / `cin` | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |
@@ -125,4 +109,4 @@ Compute (the SKU, per hour while running), storage size, and backup storage beyo
 - `terraform destroy` soft-deletes the secret and the provider then tries to purge it. With purge protection on the vault, purging is not allowed; not confirmed how the destroy behaves then.
 - Availability zone is chosen by Azure and ignored afterwards. High availability, geo-redundant backup, storage auto-grow, Microsoft Entra authentication and server parameters (for example allow-listing extensions in `azure.extensions`) are not configured.
 - The application connects as the administrator until a lower-privilege database user is created inside PostgreSQL (not done by this module).
-- A burstable SKU or this region may be refused by quota or offer restrictions on a new subscription; record what Azure says here.
+- A burstable SKU or this region may be refused by quota or offer restrictions on a new subscription; record what Azure says here. Seen 15 Dec 2026: `B_Standard_B1ms` gave `SkuNotAvailable` in Central India and Southeast Asia on a pay-as-you-go subscription (upgraded from a trial); `GP_Standard_D2ds_v4` is the cheapest General Purpose size. Stopping the server stops compute billing, but Azure restarts it after 7 days.

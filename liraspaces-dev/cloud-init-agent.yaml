@@ -1,0 +1,19 @@
+#cloud-config
+# First boot of vm-lira-agent-dev-cin: the tools the deployment agent needs.
+# No secrets here: the file is stored in Terraform state. The VM signs in to Azure with its own identity (az login --identity).
+package_update: true
+packages:
+  - docker.io
+  - git
+  - ca-certificates
+  - curl
+  - postgresql-client
+runcmd:
+  # The admin user may run docker without sudo.
+  - usermod -aG docker azureuser
+  - systemctl enable --now docker
+  # Node 22 (the Lira migration and build need it), from the NodeSource repository.
+  - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  - apt-get install -y nodejs
+  # The Azure CLI, from Microsoft's install script.
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash

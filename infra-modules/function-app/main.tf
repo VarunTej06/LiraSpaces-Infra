@@ -141,6 +141,8 @@ resource "azurerm_function_app_flex_consumption" "function_app" {
     minimum_tls_version     = "1.2"
     scm_minimum_tls_version = "1.2"
     vnet_route_all_enabled  = var.virtual_network_subnet_id != null # outbound traffic goes through the VNet when integrated
+
+    application_insights_connection_string = var.application_insights_connection_string # null: no telemetry
   }
 
   # The container must exist before the app starts reading its package.

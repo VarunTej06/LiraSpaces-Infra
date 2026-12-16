@@ -18,23 +18,13 @@ Creates workspace-based Application Insights for the API's traces, requests and 
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). The `log-analytics` module must be applied first.
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
-
-To also test the Key Vault secret: first apply the `key-vault` module with its test tfvars (it creates `kv-lira-dev-99-cin`, the vault in `key_vault_id`), give yourself `Key Vault Secrets Officer` on it, let your machine through its firewall, then set `write_connection_string_secret = true`. Destroy this module before the vault.
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (names and ids are passed in; the module has no data blocks):
 
 ```hcl
 module "app_insights" {
   source = "../infra-modules/app-insights"
-
-  subscription_id            = var.subscription_id
   environment                = var.environment
   resource_group_name        = data.azurerm_resource_group.resource_group.name
   log_analytics_workspace_id = module.log_analytics.id
@@ -44,7 +34,6 @@ module "app_insights" {
 
   tags = local.common_tags
 
-  # Uncommented once the module provider blocks are removed (Terraform forbids depends_on until then).
   # depends_on = [module.log_analytics, module.key_vault]
 }
 ```
@@ -54,7 +43,6 @@ module "app_insights" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |

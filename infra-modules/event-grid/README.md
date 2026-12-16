@@ -20,20 +20,13 @@ Creates an Event Grid custom topic that receives Microsoft Defender for Storage 
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). The test values use `saliramodtestdevcin` as a placeholder for the Function's storage account, which must already exist. The standalone run does not create the role assignments below, so the subscription may fail until you add them by hand.
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-terraform destroy -var-file=env/terraform.tfvars
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (an environment folder passes names and ids in; the module has no data blocks). The root makes the role assignments:
 
 ```hcl
 module "event_grid" {
   source                         = "../infra-modules/event-grid"
-  subscription_id                = var.subscription_id
   environment                    = var.environment
   resource_group_name            = data.azurerm_resource_group.resource_group.name
   queue_storage_account_id       = module.function_storage.id
@@ -48,7 +41,7 @@ The topic identity (`principal_id` output) needs two roles on the Function's sto
 
 | Role | Scope | Why |
 |---|---|---|
-| Storage Queue Data Message Sender | `queue_storage_account_id` | Put messages on the queue |
+| Storage Queue Data Message Sender | `queue_storage_account_id` (account scope; queue scope fails the delivery check) | Put messages on the queue |
 | Storage Blob Data Contributor | the dead-letter container (or its account) | Write dead-lettered events |
 
 The identity exists only after the topic is created, but the subscription checks delivery at creation. In practice the roles must exist before the subscription. Because the subscription is inside this module, split it in two steps: apply with `create_event_subscription = false` (topic, queues and container only), which also creates the role assignments in the calling root (they reference `module.event_grid.principal_id`), then set it to `true` and apply again. Roles can take a few minutes to take effect, so a first failure may succeed on retry. The root's role assignments should come before anything that depends on the subscription via an explicit `depends_on`.
@@ -58,7 +51,6 @@ The identity exists only after the topic is created, but the subscription checks
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `role` | Name part of the topic | `string` | `scan` | no |
 | `location` | Only `centralindia` | `string` | `centralindia` | no |

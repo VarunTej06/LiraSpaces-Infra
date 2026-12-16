@@ -18,31 +18,13 @@ Creates a Container Apps environment inside our VNet and the container apps that
 
 ## Usage
 
-Standalone, from this folder (local state, in `rg-lira-dev-cin`). The test app is Microsoft's public sample image, with public access switched on.
-
-```bash
-terraform init
-terraform apply -var-file=env/terraform.tfvars
-# open https://<the app_fqdns output for modtest>
-terraform destroy -var-file=env/terraform.tfvars
-```
-
-The standalone test stores no logs. To test them too, apply the `log-analytics` module, then in the `monitor-diagnostics` module add the target below to its `env/terraform.tfvars` and apply (the id is the `environment_id` output). Log records can take several minutes to appear in the `ContainerAppConsoleLogs` and `ContainerAppSystemLogs` tables. Destroy the diagnostic setting before the environment.
-
-```hcl
-cae = {
-  target_resource_id  = "<environment_id output>"
-  log_category_groups = ["allLogs"]
-}
-```
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`), whose provider holds the subscription. That lets the root put an active `depends_on` on the call. `env/terraform.tfvars` keeps the test values for reference.
 
 From a root (an environment folder passes names and ids in; the module has no data blocks):
 
 ```hcl
 module "container_apps" {
   source = "../infra-modules/container-apps"
-
-  subscription_id          = var.subscription_id
   environment              = var.environment
   resource_group_name      = data.azurerm_resource_group.resource_group.name
   infrastructure_subnet_id = data.azurerm_subnet.cae.id
@@ -69,7 +51,6 @@ module "container_apps" {
 
   tags = merge(local.common_tags, { DataClassification = "Internal" })
 
-  # Uncommented once the module provider blocks are removed.
   # depends_on = [module.container_registry, module.identity, module.postgresql]
 }
 ```
@@ -79,8 +60,6 @@ The environment only hands its logs to Azure Monitor. To send them to Log Analyt
 ```hcl
 module "diagnostics" {
   source = "../infra-modules/monitor-diagnostics"
-
-  subscription_id            = var.subscription_id
   environment                = var.environment
   log_analytics_workspace_id = module.log_analytics.id
 
@@ -93,7 +72,6 @@ module "diagnostics" {
 
   tags = local.common_tags
 
-  # Uncommented once the module provider blocks are removed.
   # depends_on = [module.log_analytics, module.container_apps]
 }
 ```
@@ -103,7 +81,6 @@ module "diagnostics" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
 | `resource_group_name` | Existing resource group | `string` | none | yes |
@@ -122,6 +99,7 @@ module "diagnostics" {
 | `environment_id` | Resource id of the environment |
 | `environment_name` | Name of the environment |
 | `default_domain` | Domain of the environment |
+| `custom_domain_verification_id` | Value of the TXT record `asuid.<host name>` for a custom domain |
 | `static_ip_address` | IP address of the environment |
 | `app_ids` | App ids, keyed by app key |
 | `app_fqdns` | Ingress host names, keyed by app key |
@@ -156,7 +134,7 @@ The Consumption profile charges for the vCPU, memory and requests that replicas 
 - azurerm 5.x registers no resource providers by default. The subscription owner must register `Microsoft.App` once, `Microsoft.Insights` for the diagnostic setting that carries the logs, and `Microsoft.OperationalInsights` for the workspace. `Microsoft.ContainerService` may be needed too (Microsoft's guide for an environment in your own VNet registers it). A guest with Contributor on one resource group cannot register them.
 - Without a diagnostic setting on the environment, no logs are stored. Not verified by deploying: that the `allLogs` group delivers both console and system logs to the workspace.
 - Front Door (Standard) needs a publicly reachable origin, so an internal environment (`public_network_access_enabled = false`) cannot be its origin. With a public environment, the app does not yet check the `X-Azure-FDID` header, so visitors can go around Front Door and its WAF (owner decision pending).
-- The environment name has no role, so the standalone test creates `cae-lira-dev-cin`, the same name the dev root will use. Only one person can test at a time, and the test must be destroyed afterwards.
+- The environment name has no role, so the dev root creates `cae-lira-dev-cin`; the module is used from a root only.
 - `rg-lira-caeinfra-<env>-cin` is created and owned by Azure. A person with rights only on `rg-lira-dev-cin` may not see inside it. Do not edit it. Check on the first apply that Azure accepts the name and that a second `plan` is clean.
 - An internal environment is reachable by name only with a private DNS zone named like `default_domain` pointing at `static_ip_address`, linked to the VNet. This module does not create it.
 - The `cae` NSG has only Azure's default rules. According to Microsoft's NSG guidance for workload profiles environments, public ingress does not pass through the subnet, so no inbound rule is needed for it; this is not yet confirmed by a test.

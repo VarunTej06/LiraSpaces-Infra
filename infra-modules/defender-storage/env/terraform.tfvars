@@ -1,5 +1,3 @@
-subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a secret
-
 # Standalone test values (committed: names and ids only, no secrets).
 environment        = "dev"
 storage_account_id = "/subscriptions/023085d5-c6b5-4ac4-a9b6-b84306f5ea9f/resourceGroups/rg-lira-dev-cin/providers/Microsoft.Storage/storageAccounts/saliraattachdevcin" # the attachments account (storage-account module)

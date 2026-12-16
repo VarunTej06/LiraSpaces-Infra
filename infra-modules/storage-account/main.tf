@@ -23,7 +23,7 @@ resource "azurerm_storage_account" "storage_account" {
   # Firewall: deny everything except the listed addresses and subnets.
   # AzureServices is allowed so trusted Microsoft services (e.g. backup, logging) keep working.
   network_rules {
-    default_action             = "Deny"
+    default_action             = var.network_default_action # Deny (default) or Allow, see the variable
     bypass                     = ["AzureServices"]
     ip_rules                   = var.allowed_ip_addresses
     virtual_network_subnet_ids = var.allowed_subnet_ids
@@ -45,8 +45,8 @@ resource "azurerm_storage_account" "storage_account" {
       for_each = length(var.cors_allowed_origins) > 0 ? [1] : []
       content {
         allowed_origins    = var.cors_allowed_origins
-        allowed_methods    = ["GET", "PUT", "HEAD", "OPTIONS"]
-        allowed_headers    = ["*"]
+        allowed_methods    = var.cors_allowed_methods
+        allowed_headers    = var.cors_allowed_headers
         exposed_headers    = ["ETag", "x-ms-request-id"]
         max_age_in_seconds = 3600
       }
@@ -67,12 +67,20 @@ resource "azurerm_storage_account" "storage_account" {
 
     # Public network access with an empty firewall list would be unusable, so say so early.
     precondition {
-      condition     = var.public_network_access == "Disabled" || length(var.allowed_ip_addresses) + length(var.allowed_subnet_ids) > 0
+      condition     = var.public_network_access == "Disabled" || var.network_default_action == "Allow" || length(var.allowed_ip_addresses) + length(var.allowed_subnet_ids) > 0
       error_message = "public_network_access is Enabled but no allowed IP or subnet is given: nobody could reach the account."
     }
 
+    # A firewall that allows any address means nothing without public access.
+    precondition {
+      condition     = var.network_default_action == "Deny" || var.public_network_access == "Enabled"
+      error_message = "network_default_action = \"Allow\" needs public_network_access = \"Enabled\"."
+    }
+
     # CreatedDate comes from timestamp(); ignoring it keeps later plans clean.
-    ignore_changes = [tags["CreatedDate"]]
+    # private_link_access: Defender for Storage adds a resource access rule for its data scanner by itself when malware
+    # scanning is on; Terraform must not remove it (that would stop the scanning).
+    ignore_changes = [tags["CreatedDate"], network_rules[0].private_link_access]
   }
 }
 

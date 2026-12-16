@@ -35,7 +35,7 @@ The inputs that belong to one kind default to `null` and a validation rejects th
 
 ## Usage
 
-Create a test storage account first, by hand (portal or `az storage account create`, private, shared keys off) and delete it afterwards: the `storage-account` module cannot be run on its own. After the apply, give the app's identity (output `principal_id`) its roles in the calling root, not in this module, or no function will start.
+Not run on its own (decided 9 Dec 2026): this module has no provider block, so it is used from a root only (`liraspaces-dev`, `liraspaces-prod`). After the apply, give the app's identity (output `principal_id`) its roles in the calling root, not in this module, or no function will start.
 
 Classic apps need these roles on the storage account:
 
@@ -69,8 +69,6 @@ From a root, a classic app:
 ```hcl
 module "function_app" {
   source = "../infra-modules/function-app"
-
-  subscription_id           = var.subscription_id
   environment               = var.environment
   role                      = "orders"
   sku_name                  = "EP1"
@@ -81,7 +79,6 @@ module "function_app" {
 
   tags = merge(local.common_tags, { DataClassification = "Internal" })
 
-  # Uncommented once the module provider blocks are removed.
   # depends_on = [module.functions_storage]
 }
 ```
@@ -91,8 +88,6 @@ From a root, a Flex Consumption app:
 ```hcl
 module "function_app" {
   source = "../infra-modules/function-app"
-
-  subscription_id           = var.subscription_id
   environment               = var.environment
   role                      = "scan"
   sku_name                  = "FC1"
@@ -107,7 +102,6 @@ module "function_app" {
 
   tags = merge(local.common_tags, { DataClassification = "Internal" })
 
-  # Uncommented once the module provider blocks are removed.
   # depends_on = [module.functions_storage]
 }
 ```
@@ -117,7 +111,6 @@ module "function_app" {
 <!-- BEGIN_TF_DOCS -->
 | Name | Description | Type | Default | Required |
 |---|---|---|---|---|
-| `subscription_id` | Subscription id (GUID, not a secret) for the provider | `string` | none | yes |
 | `environment` | `dev`, `prod` or `shared` | `string` | none | yes |
 | `role` | What it does, e.g. `web` or `scan`; part of every name | `string` | none | yes |
 | `location` / `location_short` | Only `centralindia` / `cin` | `string` | defaults | no |
@@ -127,7 +120,7 @@ module "function_app" {
 | `public_network_access_enabled` | TEST ONLY: reachable from the internet when true (both kinds); off in prod | `bool` | `false` | no |
 | `virtual_network_subnet_id` | Outbound VNet integration subnet: `snet-lira-app-<env>-cin` delegated to `Microsoft.Web/serverFarms` (classic), or `snet-lira-func-<env>-cin` delegated to `Microsoft.App/environments` (FC1); required while public access is off | `string` | `null` | no (yes when private) |
 | `identity_ids` | Extra user-assigned identity ids | `list(string)` | `[]` | no |
-| `app_settings` | Plain settings; no secrets; the Application Insights key is blocked, and on FC1 so is `AzureWebJobsStorage*` | `map(string)` | `{}` | no |
+| `app_settings` | Plain settings; no secrets; the Application Insights key is blocked, and on FC1 so is `AzureWebJobsStorage*` (the module sets `AzureWebJobsStorage__accountName` itself) | `map(string)` | `{}` | no |
 | `storage_account_id` | Existing storage account (full resource id) for the runtime; on FC1 also holds the deployment container | `string` | none | yes |
 | `storage_account_access_key` | Classic only. Key; null uses the identity; sensitive, set with `TF_VAR_` | `string` | `null` | no |
 | `application_stack` | Classic only. One of `node_version`, `python_version`, `dotnet_version`; null gives Node `20` | `object` | `null` | no |

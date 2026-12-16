@@ -1,13 +1,3 @@
-variable "subscription_id" {
-  description = "Azure subscription id (a GUID, not a secret) for the provider. Its value is set in the env tfvars file."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.subscription_id))
-    error_message = "subscription_id must be a GUID such as 00000000-0000-0000-0000-000000000000."
-  }
-}
-
 # ---------- Naming inputs ----------
 
 variable "environment" {
@@ -66,7 +56,7 @@ variable "resource_group_name" {
 # ---------- Topic settings ----------
 
 variable "public_network_access_enabled" {
-  description = "Allow the topic to be reached from the public internet. Off by default. UNCONFIRMED whether Defender for Storage can publish to a topic with public access off: flip to true if the first test shows no events."
+  description = "Allow the topic to be reached from the public internet. Off by default. Defender for Storage cannot publish to a topic with public access off (first scan test, 15 Dec 2026: ClientIPRejected), so dev sets this to true; prod is an open decision."
   type        = bool
   default     = false
 }

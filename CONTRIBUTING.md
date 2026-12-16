@@ -51,12 +51,12 @@ Team documents (the GitHub guide, the Azure access guide, the portal sign-in gui
 
 ## 3. The module folder
 
-Each `infra-modules/<module>/` already has **exactly** these files (a new module copies the shape from `infra-modules/key-vault/`; `resource-group`, `virtual-network`, `network-security-group` and `storage-account` have no provider block and are not tested on their own):
+Each `infra-modules/<module>/` already has **exactly** these files (a new module copies the shape from `infra-modules/key-vault/`; the root-only modules listed in `DESIGN.md` section 3 have no provider block and are not tested on their own; they are tested through a root):
 
 | File | Holds |
 |---|---|
 | `main.tf` | The resources, each with a comment |
-| `providers.tf` | The `terraform` block pinning 1.16.7 and azurerm 5.15.0 exactly (and random 3.9.1 if used), and `provider "azurerm" { subscription_id = var.subscription_id, features {} }` |
+| `providers.tf` | The `terraform` block pinning 1.16.7 and azurerm 5.15.0 exactly (and random 3.9.1 if used), and, for a module that still has one, `provider "azurerm" { subscription_id = var.subscription_id, features {} }` (root-only modules have no provider block) |
 | `variables.tf` | Inputs with `description`, `type` and `validation` |
 | `outputs.tf` | Ids and names only |
 | `locals.tf` | Names, `module_tags` (with `Module` and `ModuleAuthor`) and the merged tags |
