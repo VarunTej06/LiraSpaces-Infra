@@ -120,3 +120,5 @@ Detailed history by date, newest last. Read only when you need it. Current state
 - 16 Dec: Lira verified the scan end to end (harmless file clean, EICAR blocked, under 20 s; no Entra app role needed) and TRUST_PROXY_HOPS=3. At their request the API app now has `min_replicas = 1` (cold start of the scaled-to-zero API outlasted the web proxy's 60 s timeout, giving 504 on sign-up); web still scales to zero. Applied. Pending on the owner's yes: delete the 10 test blobs in `saliraattachdevcin/attachments` (needs a temporary Blob Data Contributor role for my login; two read roles on the two storage accounts were also granted by hand and should be removed).
 
 - 16 Dec: deleted the 9 test blobs in `saliraattachdevcin/attachments` (Lira counted 10; the tenth, the EICAR file, sits in the `quarantine` container and was left alone). My three hand-made data roles (Blob Data Contributor and Reader on the attachments account, Queue Data Reader on the function storage) were removed again.
+
+- 16 Dec: deleted the EICAR test file from the `quarantine` container (the scan Function had moved it there); the temporary Blob Data Contributor role was removed again.
