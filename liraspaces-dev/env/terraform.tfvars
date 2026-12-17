@@ -52,3 +52,7 @@ web_custom_domain        = "dev.liraspaces.com"
 # and stops it at 21:00 IST every day (about Rs 550 a day saved while stopped). The server refuses changes while stopped:
 # start it by hand before a terraform apply on this root. Times and days: db_start_time, db_stop_time, db_start_days, db_stop_days.
 create_db_schedule = true
+
+# Private endpoints (decided 17 Dec 2026, cost): dev keeps only the database endpoint. The others (kv, attblob, funcblob, funcqueue)
+# cost about Rs 600 a month each; their services take traffic from any address with Entra authentication only. Prod keeps all five.
+private_endpoint_keys = ["psql"]

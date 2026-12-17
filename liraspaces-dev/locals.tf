@@ -144,7 +144,7 @@ locals {
 
   # Private endpoints, keyed by the role word in the name (pep-lira-<key>-dev-cin).
   # The Function's storage endpoints exist only with the scan pipeline.
-  private_endpoints = merge(
+  all_private_endpoints = merge(
     {
       kv = {
         target_resource_id = module.key_vault.id
@@ -175,6 +175,18 @@ locals {
       }
     } : {}
   )
+
+  # Only the endpoints named in var.private_endpoint_keys (dev keeps psql only; DESIGN.md, 17 Dec 2026).
+  private_endpoints = { for key, endpoint in local.all_private_endpoints : key => endpoint if contains(var.private_endpoint_keys, key) }
+
+  # The privatelink zones that the endpoints in use need (no zone, no monthly charge for an unused one).
+  used_private_dns_zones = { for zone, role in local.private_dns_zones : zone => role if contains([for endpoint in values(local.private_endpoints) : endpoint.zone], zone) }
+
+  # A service with no endpoint must be reachable another way: public access on and the firewall open (Entra only).
+  # Key Vault: also on while bootstrap_public_access is true (the laptop writes secrets), but then only for the allowed IPs.
+  key_vault_open = !contains(var.private_endpoint_keys, "kv")
+  # Function storage: public when either of its two endpoints is missing, because it needs both blob and queue.
+  function_storage_open = !(contains(var.private_endpoint_keys, "funcblob") && contains(var.private_endpoint_keys, "funcqueue"))
 
   # ---------------------------------------------------------------------------
   # Attachment malware-scan pipeline (ADR-0016): only with create_scan_pipeline = true

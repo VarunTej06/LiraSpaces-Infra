@@ -174,6 +174,24 @@ variable "web_custom_domain" {
   }
 }
 
+# ---------- Private endpoints (DESIGN.md, 17 Dec 2026) ----------
+
+variable "private_endpoint_keys" {
+  description = "Which private endpoints exist: kv (Key Vault), psql (PostgreSQL), attblob (attachments storage), funcblob and funcqueue (Function storage; only with create_scan_pipeline). Default: all, the secure choice. Each costs about Rs 600 a month. A service without its endpoint takes traffic from any address, with Entra authentication only (dev only, never prod)."
+  type        = set(string)
+  default     = ["kv", "psql", "attblob", "funcblob", "funcqueue"]
+
+  validation {
+    condition     = alltrue([for key in var.private_endpoint_keys : contains(["kv", "psql", "attblob", "funcblob", "funcqueue"], key)])
+    error_message = "private_endpoint_keys may hold only kv, psql, attblob, funcblob and funcqueue."
+  }
+
+  validation {
+    condition     = var.environment != "prod" || length(setsubtract(["kv", "psql", "attblob", "funcblob", "funcqueue"], var.private_endpoint_keys)) == 0
+    error_message = "In prod every private endpoint stays (DESIGN.md rule 27)."
+  }
+}
+
 # ---------- Database stop and start schedule (DESIGN.md, 17 Dec 2026) ----------
 
 variable "create_db_schedule" {
