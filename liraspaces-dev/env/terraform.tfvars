@@ -47,3 +47,8 @@ google_client_id = "258895473399-ppfpe00ptve9kd0jntv2ssj0tuio6gmv.apps.googleuse
 # Custom domain of the web app (pass 3, 15 Dec 2026): the CNAME dev and the TXT asuid.dev records exist at the DNS host.
 enable_web_custom_domain = true
 web_custom_domain        = "dev.liraspaces.com"
+
+# Database schedule (decided 17 Dec 2026): the Automation account starts psql-lira-dev-cin at 09:00 IST Monday to Friday
+# and stops it at 21:00 IST every day (about Rs 550 a day saved while stopped). The server refuses changes while stopped:
+# start it by hand before a terraform apply on this root. Times and days: db_start_time, db_stop_time, db_start_days, db_stop_days.
+create_db_schedule = true

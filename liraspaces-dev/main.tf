@@ -247,6 +247,90 @@ module "postgresql" {
 }
 
 # ---------------------------------------------------------------------------
+# 3a. Database stop and start schedule (DESIGN.md, 17 Dec 2026)
+# ---------------------------------------------------------------------------
+
+# A custom role that can read, start and stop one PostgreSQL server and do nothing else (not Contributor).
+# Defined on the resource group, assigned on the server below.
+resource "azurerm_role_definition" "psql_start_stop_role" {
+  count = var.create_db_schedule ? 1 : 0
+
+  name        = "role-lira-psqlstartstop-${var.environment}-${var.location_short}"
+  scope       = data.azurerm_resource_group.resource_group.id
+  description = "Read, start and stop a PostgreSQL Flexible Server. Used by the Automation account's schedule."
+
+  permissions {
+    actions = [
+      "Microsoft.DBforPostgreSQL/flexibleServers/read",
+      "Microsoft.DBforPostgreSQL/flexibleServers/start/action",
+      "Microsoft.DBforPostgreSQL/flexibleServers/stop/action",
+    ]
+  }
+
+  assignable_scopes = [data.azurerm_resource_group.resource_group.id]
+}
+
+# aa-lira-ops-dev-cin: starts the database in the morning and stops it in the evening (IST). PostgreSQL Flexible Server
+# has no scale to zero, so a stopped server is the only way to stop the compute charge. The runbook acts only when the
+# server is in the state the action expects, so the daily stop also catches Azure's automatic restart after 7 days.
+module "automation_account" {
+  count = var.create_db_schedule ? 1 : 0
+
+  depends_on = [module.postgresql, azurerm_role_definition.psql_start_stop_role]
+
+  source = "../infra-modules/automation-account"
+
+  environment         = var.environment
+  resource_group_name = data.azurerm_resource_group.resource_group.name
+
+  runbooks = {
+    dbstate = {
+      description = "Starts a Stopped PostgreSQL Flexible Server or stops a Ready one."
+      content     = file("${path.module}/runbooks/set-postgresql-state.ps1")
+    }
+  }
+
+  schedules = {
+    dbstart = {
+      description = "Morning start of the dev database."
+      frequency   = "Week"
+      time        = var.db_start_time
+      week_days   = var.db_start_days
+    }
+    dbstop = {
+      description = "Evening stop of the dev database."
+      frequency   = "Week"
+      time        = var.db_stop_time
+      week_days   = var.db_stop_days
+    }
+  }
+
+  # Parameter names must be lowercase here (an Azure rule); PowerShell matches them to the script's parameters regardless of case.
+  job_schedules = {
+    dbstart = {
+      runbook    = "dbstate"
+      schedule   = "dbstart"
+      parameters = { serverresourceid = module.postgresql.id, action = "Start" }
+    }
+    dbstop = {
+      runbook    = "dbstate"
+      schedule   = "dbstop"
+      parameters = { serverresourceid = module.postgresql.id, action = "Stop" }
+    }
+  }
+
+  # The identity may act on the one database server only.
+  role_assignments = {
+    postgresql = {
+      scope              = module.postgresql.id
+      role_definition_id = azurerm_role_definition.psql_start_stop_role[0].role_definition_resource_id
+    }
+  }
+
+  tags = local.common_tags
+}
+
+# ---------------------------------------------------------------------------
 # 4. Private DNS zones and private endpoints
 # ---------------------------------------------------------------------------
 

@@ -84,3 +84,8 @@ output "custom_domain_verification_id" {
   description = "Value of the TXT record asuid.<custom domain> that proves the domain is yours (an identifier, not a secret)."
   value       = module.container_apps.custom_domain_verification_id
 }
+
+output "automation_account_name" {
+  description = "Name of the Automation account that starts and stops the database. Null while create_db_schedule is false."
+  value       = one(module.automation_account[*].name)
+}
