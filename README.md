@@ -51,6 +51,9 @@ Modules sit beside these layers: they hold no state and no data blocks, and each
 | Diagnostic setting | `diag` | `diag-lira-kv-dev-cin` |
 | Action group | `ag` | `ag-lira-dev-cin` |
 | Alert | `alert` | `alert-lira-psqlcpu-dev-cin` |
+| Automation account | `aa` | `aa-lira-ops-dev-cin` |
+| Automation runbook, schedule | `rb`, `sch` | `rb-lira-dbstate-dev-cin`, `sch-lira-dbstart-dev-cin`, `sch-lira-dbstop-dev-cin` |
+| Custom role definition | `role` | `role-lira-psqlstartstop-dev-cin` |
 | Private endpoint | `pep` | `pep-lira-kv-dev-cin` |
 | Private endpoint NIC | `nic` | `nic-lira-pepkv-dev-cin` |
 | Private endpoint connection | `psc` | `psc-lira-kv-dev-cin` |
@@ -158,6 +161,7 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 | `aks` | Kubernetes cluster (Standard tier, three zones), private API by default | Varun Tej | to be assigned | Drafted, validated, not applied |
 | `defender-storage` | Defender for Storage malware scanning on one storage account | Varun Tej | to be assigned | Applied in dev (15 Dec 2026) |
 | `event-grid` | Event Grid topic, scan-result queue and dead-letter | Varun Tej | to be assigned | Applied in dev (15 Dec 2026) |
+| `automation-account` | Automation account with runbooks and schedules (stops and starts the dev database) | Varun Tej | to be assigned | Coded in the dev root (`create_db_schedule`), validated, not applied |
 
 ## Prerequisites
 
@@ -176,7 +180,7 @@ Decisions are in [DESIGN.md](DESIGN.md) (sections 3, 4, 6 and 9); the steps for 
 
 ## Run a module on its own
 
-A module with a provider block runs from its own folder with local state (git-ignored). These have no provider block and are used from a root only (decided 8 and 9 Dec 2026): `resource-group`, `virtual-network`, `network-security-group`, `storage-account` (8 Dec 2026), and `key-vault`, `container-registry`, `identity`, `postgresql-flexible`, `container-apps`, `private-dns-zone`, `private-endpoint`, `monitor-diagnostics`, `virtual-machine`, `alerts`, `event-grid`, `defender-storage`, `function-app`, `log-analytics` and `app-insights` (9 Dec 2026). Every other module runs on its own:
+A module with a provider block runs from its own folder with local state (git-ignored). These have no provider block and are used from a root only (decided 8 and 9 Dec 2026): `resource-group`, `virtual-network`, `network-security-group`, `storage-account` (8 Dec 2026), and `key-vault`, `container-registry`, `identity`, `postgresql-flexible`, `container-apps`, `private-dns-zone`, `private-endpoint`, `monitor-diagnostics`, `virtual-machine`, `alerts`, `event-grid`, `defender-storage`, `function-app`, `log-analytics` and `app-insights` (9 Dec 2026), and `automation-account` (17 Dec 2026). Every other module runs on its own:
 
 ```
 cd infra-modules/<module>
