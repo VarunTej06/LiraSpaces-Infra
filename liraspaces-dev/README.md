@@ -42,6 +42,7 @@ terraform apply -var-file=env/terraform.tfvars
 | `module.function_app` | `infra-modules/function-app` (`sku_name = "FC1"`) | `func-lira-scan-dev-cin`, Flex Consumption, Node 22, public in dev (owner's decision; no HTTP functions; prod is private), VNet-integrated |
 | `azurerm_role_assignment.function_role_assignment`, `.event_grid_role_assignment` | root | The roles below |
 | `module.alerts` | `infra-modules/alerts` | Action group, dead-letter and PostgreSQL CPU metric alerts, Function failure and API 5xx log alerts |
+| `module.automation_account`, `azurerm_role_definition.psql_start_stop_role` | `infra-modules/automation-account`, root | Only when `create_db_schedule` is true. `aa-lira-ops-dev-cin` runs the runbook `rb-lira-dbstate-dev-cin` (`runbooks/set-postgresql-state.ps1`) on two schedules (IST): start 09:00 Monday to Friday, stop 21:00 every day (variables `db_start_time`, `db_stop_time`, `db_start_days`, `db_stop_days`). Its identity has a custom role (read, start, stop) on `psql-lira-dev-cin` only. About 0 rupees a month. **A stopped server refuses changes: start it (or wait for 09:00) before `terraform apply` on this root.** To use dev outside the hours, start it by hand; the 21:00 stop turns it off again |
 
 ### Scan flow
 
@@ -57,6 +58,7 @@ Upload to `attachments` -> Defender for Storage scans -> Event Grid topic -> que
 | Function | Storage Blob Data Contributor | containers `attachments` and `quarantine` on `saliraattachdevcin` |
 | Event Grid topic | Storage Queue Data Message Sender | `salirafuncdevcin` (account; queue scope failed Event Grid's delivery check) |
 | Event Grid topic | Storage Blob Data Contributor | `salirafuncdevcin` (account; same reason) |
+| Automation account (`create_db_schedule`) | `role-lira-psqlstartstop-dev-cin` (custom: read, start, stop) | `psql-lira-dev-cin` (the server) |
 
 ### Apply order (the first deploy)
 
