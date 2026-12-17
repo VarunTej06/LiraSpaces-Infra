@@ -1,6 +1,6 @@
 # liraspaces-dev
 
-The dev environment. Its own code and its own state (`tfstate-dev` container, `liraspaces.tfstate`). It reads the resource group made by `liraspaces-foundation` with a data block and calls the service modules. It wires the whole dev environment, all private: storage, the attachment malware-scan pipeline (ADR-0016), monitoring, Key Vault, registry, PostgreSQL, private endpoints, Container Apps, a deployment VM and alerts.
+The dev environment. Its own code and its own state (`tfstate-dev` container, `liraspaces.tfstate`). It reads the resource group made by `liraspaces-foundation` with a data block and calls the service modules. It wires the whole dev environment: only the database has a private endpoint (DESIGN.md, 17 Dec 2026, cost); Key Vault and the storage accounts take traffic from any address with Entra authentication only, and the web tier is public. Storage, the attachment malware-scan pipeline (ADR-0016), monitoring, Key Vault, registry, PostgreSQL, private endpoints, Container Apps, a deployment VM and alerts.
 
 ## Order
 
@@ -31,11 +31,11 @@ terraform apply -var-file=env/terraform.tfvars
 | `module.event_grid` | `infra-modules/event-grid` | `evgt-lira-scan-dev-cin`, queues `scan-results` and `scan-results-poison`, container `scan-deadletter`, the event subscription (when `create_scan_subscription` is true) |
 | `module.defender_storage` | `infra-modules/defender-storage` | Defender for Storage malware scanning on the attachments account only, publishing to the topic |
 | `module.log_analytics`, `module.app_insights` | `log-analytics`, `app-insights` | `log-lira-dev-cin` (1 GB a day cap), `appi-lira-dev-cin` (public ingestion and local auth ON in dev; connection string stored in Key Vault) |
-| `module.key_vault` | `infra-modules/key-vault` | `kv-lira-dev-cin`, private, purge protection off in dev; the caller gets Secrets Officer |
+| `module.key_vault` | `infra-modules/key-vault` | `kv-lira-dev-cin`, public with the firewall open while `kv` is not in `private_endpoint_keys` (dev; Entra and RBAC only, every request needs a token and a role), purge protection off in dev; the caller gets Secrets Officer |
 | `module.identity` | `infra-modules/identity` | `id-lira-api-dev-cin` with Key Vault Secrets User and Blob Data Contributor (attachments) |
 | `module.container_registry` | `infra-modules/container-registry` | `acrliradevcin`, Standard and public (dev only, cost: login and role only, no IP rules, no private endpoint); AcrPull for the identity |
 | `module.postgresql` | `infra-modules/postgresql-flexible` | `psql-lira-dev-cin`, General Purpose D2ds_v4 (B1ms is refused on this subscription; stop the server when idle), PostgreSQL 16, private; the password is generated and kept in Key Vault |
-| `module.private_dns_zone`, `module.private_endpoint` | `private-dns-zone`, `private-endpoint` | Four privatelink zones; endpoints for Key Vault, PostgreSQL and the two storage accounts (blob, queue); none for the registry |
+| `module.private_dns_zone`, `module.private_endpoint` | `private-dns-zone`, `private-endpoint` | Endpoints are chosen by `private_endpoint_keys` (default all five: `kv`, `psql`, `attblob`, `funcblob`, `funcqueue`; the dev tfvars keep `psql` only, about Rs 600 a month saved per endpoint removed). Only the zones the endpoints in use need exist (dev: `privatelink.postgres.database.azure.com`). None for the registry. Prod keeps all five |
 | `module.monitor_diagnostics` | `infra-modules/monitor-diagnostics` | Key Vault, PostgreSQL and registry logs and metrics to Log Analytics |
 | `module.container_apps` | `infra-modules/container-apps` | `cae-lira-dev-cin` (external); `ca-lira-web` (public) and `ca-lira-api` (internal) only when `create_container_apps` is true. The API's `DATABASE_URL` is a Key Vault reference to the secret `database-url` |
 | `module.virtual_machine` | `infra-modules/virtual-machine` | `vm-lira-agent-dev-cin`, no public address; cloud-init installs Docker, Node 22 and the Azure CLI; AcrPush and Key Vault Secrets Officer |
