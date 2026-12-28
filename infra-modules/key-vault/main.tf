@@ -14,12 +14,13 @@ resource "azurerm_key_vault" "key_vault" {
   purge_protection_enabled      = var.purge_protection_enabled   # once true, Azure never lets it be turned off
   soft_delete_retention_days    = var.soft_delete_retention_days # cannot be changed after creation
 
-  # Firewall: deny everything except the listed addresses. The list is only used
+  # Firewall: deny everything except the listed addresses (default). The list is only used
   # while public access is on. AzureServices lets trusted Microsoft services through.
+  # "Allow" (dev only, DESIGN.md 17 Dec 2026) lets any address reach the vault; every request still needs an Entra token and a role.
   network_acls {
-    default_action = "Deny"
+    default_action = var.network_default_action
     bypass         = "AzureServices"
-    ip_rules       = var.public_network_access_enabled ? var.allowed_ip_addresses : []
+    ip_rules       = var.public_network_access_enabled && var.network_default_action == "Deny" ? var.allowed_ip_addresses : []
   }
 
   lifecycle {
@@ -36,8 +37,14 @@ resource "azurerm_key_vault" "key_vault" {
 
     # Public access with an empty firewall list would be unusable, so say so early.
     precondition {
-      condition     = !var.public_network_access_enabled || length(var.allowed_ip_addresses) > 0
+      condition     = !var.public_network_access_enabled || var.network_default_action == "Allow" || length(var.allowed_ip_addresses) > 0
       error_message = "public_network_access_enabled is true but allowed_ip_addresses is empty: set TF_VAR_allowed_ip_addresses, otherwise nobody could read or write secrets."
+    }
+
+    # An open firewall is for dev only (DESIGN.md, 17 Dec 2026) and only makes sense with public access on.
+    precondition {
+      condition     = var.network_default_action == "Deny" || (var.environment != "prod" && var.public_network_access_enabled)
+      error_message = "network_default_action = \"Allow\" needs public_network_access_enabled = true and is never allowed in prod."
     }
 
     # CreatedDate comes from timestamp(); ignoring it keeps later plans clean.

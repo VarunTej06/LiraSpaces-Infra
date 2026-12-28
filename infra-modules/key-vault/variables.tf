@@ -101,6 +101,17 @@ variable "public_network_access_enabled" {
   default     = false
 }
 
+variable "network_default_action" {
+  description = "Firewall default action while public access is on: \"Deny\" (default: only allowed_ip_addresses and trusted Azure services) or \"Allow\" (any address; every request still needs an Entra token and a role). \"Allow\" is for dev only, never prod, and needs public_network_access_enabled = true."
+  type        = string
+  default     = "Deny"
+
+  validation {
+    condition     = contains(["Deny", "Allow"], var.network_default_action)
+    error_message = "network_default_action must be Deny or Allow."
+  }
+}
+
 variable "allowed_ip_addresses" {
   description = "Public IPv4 addresses or CIDR ranges allowed through the firewall while public access is on. Personal values: NOT in tfvars, set TF_VAR_allowed_ip_addresses."
   type        = list(string)

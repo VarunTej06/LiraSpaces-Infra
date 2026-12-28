@@ -47,3 +47,12 @@ google_client_id = "258895473399-ppfpe00ptve9kd0jntv2ssj0tuio6gmv.apps.googleuse
 # Custom domain of the web app (pass 3, 15 Dec 2026): the CNAME dev and the TXT asuid.dev records exist at the DNS host.
 enable_web_custom_domain = true
 web_custom_domain        = "dev.liraspaces.com"
+
+# Database schedule (decided 17 Dec 2026, start removed 28 Dec 2026): the Automation account stops psql-lira-dev-cin at 21:00 IST
+# every day (about Rs 550 a day saved while stopped). There is no start schedule: start it by hand when needed and before a
+# terraform apply on this root (a stopped server refuses changes). Stop time and days: db_stop_time, db_stop_days.
+create_db_schedule = true
+
+# Private endpoints (decided 17 Dec 2026, cost): dev keeps only the database endpoint. The others (kv, attblob, funcblob, funcqueue)
+# cost about Rs 600 a month each; their services take traffic from any address with Entra authentication only. Prod keeps all five.
+private_endpoint_keys = ["psql"]

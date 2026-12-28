@@ -59,6 +59,7 @@ module "key_vault" {
 | `purge_protection_enabled` | Must be `true` in prod (a precondition); cannot be turned off once on | `bool` | `true` | no |
 | `soft_delete_retention_days` | 7 to 90; cannot be changed later | `number` | `90` | no |
 | `public_network_access_enabled` | Reach the vault over the internet, through the firewall | `bool` | `false` | no |
+| `network_default_action` | `Deny` (default) or `Allow`: with public access on, `Allow` lets any address reach the vault (Entra token and role still needed). Dev only, never prod (a precondition) | `string` | `Deny` | no |
 | `allowed_ip_addresses` | Sensitive; set with `TF_VAR_allowed_ip_addresses`. Needed when public access is on (a precondition) | `list(string)` | `[]` | no |
 | `role_assignments` | Map of `{ principal_id, role_definition_name, principal_type (optional) }`; Key Vault roles only | `map(object)` | `{}` | no |
 | `tags` | Caller tags: all 12 required keys, no `@` in values; `Environment` must equal `environment` | `map(string)` | none | yes |
@@ -74,7 +75,7 @@ module "key_vault" {
 
 ## Security
 
-- Network exposure: public access off by default. When on, the firewall denies everything except `allowed_ip_addresses` and trusted Azure services. With public access off, secrets can only be read or written from inside the VNet through a private endpoint (`private-endpoint` module).
+- Network exposure: public access off by default. When on, the firewall denies everything except `allowed_ip_addresses` and trusted Azure services. `network_default_action = "Allow"` (dev only, DESIGN.md 17 Dec 2026, to save the endpoint's cost) opens the firewall to any address; every request still needs an Entra token and an RBAC role, and prod refuses it. With public access off, secrets can only be read or written from inside the VNet through a private endpoint (`private-endpoint` module).
 - Identity and access: roles the person testing needs beyond Contributor on `rg-lira-dev-cin`:
   - none to create the vault with `role_assignments = {}`;
   - `Role Based Access Control Administrator` (or `User Access Administrator` or `Owner`) on the resource group, only if `role_assignments` is used;

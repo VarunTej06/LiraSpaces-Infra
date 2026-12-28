@@ -56,10 +56,13 @@ module "function_storage" {
   resource_group_name = data.azurerm_resource_group.resource_group.name
   containers          = []
 
-  # Secure defaults stay: no shared keys (shared_access_key_enabled = false), TLS 1.2, firewall Deny.
-  # Enabled only on the bootstrap apply: the event-grid module makes a queue and a container here.
-  public_network_access = local.bootstrap_network_access
-  allowed_ip_addresses  = var.allowed_ip_addresses
+  # Secure defaults stay: no shared keys (shared_access_key_enabled = false), TLS 1.2, no anonymous blobs.
+  # With both private endpoints (funcblob, funcqueue) the firewall is Deny and access is Enabled only on the bootstrap apply
+  # (the event-grid module makes a queue and a container here). Without them (dev, DESIGN.md 17 Dec 2026) it is public with the
+  # firewall open, like the attachments account: every request still needs an Entra token.
+  public_network_access  = local.function_storage_open ? "Enabled" : local.bootstrap_network_access
+  network_default_action = local.function_storage_open ? "Allow" : "Deny"
+  allowed_ip_addresses   = var.allowed_ip_addresses
 
   tags = local.common_tags
 }
@@ -193,8 +196,10 @@ module "key_vault" {
 
   # Private. Enabled (and limited to the allowed IPs) only while the owner applies from a laptop,
   # because Terraform writes secrets over the data plane.
-  public_network_access_enabled = var.bootstrap_public_access
+  public_network_access_enabled = var.bootstrap_public_access || local.key_vault_open
   allowed_ip_addresses          = var.allowed_ip_addresses
+  # Without its private endpoint (DESIGN.md, 17 Dec 2026) the vault takes traffic from any address; every request still needs an Entra token and a role.
+  network_default_action = local.key_vault_open ? "Allow" : "Deny"
 
   # The person or identity running Terraform writes the secrets (database password, Application Insights).
   role_assignments = {
@@ -247,6 +252,79 @@ module "postgresql" {
 }
 
 # ---------------------------------------------------------------------------
+# 3a. Database stop schedule (DESIGN.md, 17 Dec 2026; start schedule removed 28 Dec 2026)
+# ---------------------------------------------------------------------------
+
+# A custom role that can read, start and stop one PostgreSQL server and do nothing else (not Contributor).
+# Defined on the resource group, assigned on the server below.
+resource "azurerm_role_definition" "psql_start_stop_role" {
+  count = var.create_db_schedule ? 1 : 0
+
+  name        = "role-lira-psqlstartstop-${var.environment}-${var.location_short}"
+  scope       = data.azurerm_resource_group.resource_group.id
+  description = "Read, start and stop a PostgreSQL Flexible Server. Used by the Automation account's schedule."
+
+  permissions {
+    actions = [
+      "Microsoft.DBforPostgreSQL/flexibleServers/read",
+      "Microsoft.DBforPostgreSQL/flexibleServers/start/action",
+      "Microsoft.DBforPostgreSQL/flexibleServers/stop/action",
+    ]
+  }
+
+  assignable_scopes = [data.azurerm_resource_group.resource_group.id]
+}
+
+# aa-lira-ops-dev-cin: stops the database every evening (IST); the owner starts it by hand. PostgreSQL Flexible Server
+# has no scale to zero, so a stopped server is the only way to stop the compute charge. The runbook acts only when the
+# server is in the state the action expects, so the daily stop also catches Azure's automatic restart after 7 days.
+module "automation_account" {
+  count = var.create_db_schedule ? 1 : 0
+
+  depends_on = [module.postgresql, azurerm_role_definition.psql_start_stop_role]
+
+  source = "../infra-modules/automation-account"
+
+  environment         = var.environment
+  resource_group_name = data.azurerm_resource_group.resource_group.name
+
+  runbooks = {
+    dbstate = {
+      description = "Starts a Stopped PostgreSQL Flexible Server or stops a Ready one."
+      content     = file("${path.module}/runbooks/set-postgresql-state.ps1")
+    }
+  }
+
+  schedules = {
+    dbstop = {
+      description = "Evening stop of the dev database."
+      frequency   = "Week"
+      time        = var.db_stop_time
+      week_days   = var.db_stop_days
+    }
+  }
+
+  # Parameter names must be lowercase here (an Azure rule); PowerShell matches them to the script's parameters regardless of case.
+  job_schedules = {
+    dbstop = {
+      runbook    = "dbstate"
+      schedule   = "dbstop"
+      parameters = { serverresourceid = module.postgresql.id, action = "Stop" }
+    }
+  }
+
+  # The identity may act on the one database server only.
+  role_assignments = {
+    postgresql = {
+      scope              = module.postgresql.id
+      role_definition_id = azurerm_role_definition.psql_start_stop_role[0].role_definition_resource_id
+    }
+  }
+
+  tags = local.common_tags
+}
+
+# ---------------------------------------------------------------------------
 # 4. Private DNS zones and private endpoints
 # ---------------------------------------------------------------------------
 
@@ -259,7 +337,7 @@ module "private_dns_zone" {
   environment         = var.environment
   resource_group_name = data.azurerm_resource_group.resource_group.name
   zones = {
-    for zone, role in local.private_dns_zones : zone => {
+    for zone, role in local.used_private_dns_zones : zone => {
       role     = role
       vnet_ids = [data.azurerm_virtual_network.virtual_network.id]
     }
@@ -268,7 +346,7 @@ module "private_dns_zone" {
   tags = local.common_tags
 }
 
-# One private endpoint per target (Key Vault, registry, PostgreSQL, the two storage accounts), in the pe subnet.
+# One private endpoint per key in var.private_endpoint_keys (Key Vault, PostgreSQL, the two storage accounts; dev keeps PostgreSQL only), in the pe subnet.
 module "private_endpoint" {
   for_each = local.private_endpoints
 
