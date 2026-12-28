@@ -86,6 +86,6 @@ output "custom_domain_verification_id" {
 }
 
 output "automation_account_name" {
-  description = "Name of the Automation account that starts and stops the database. Null while create_db_schedule is false."
+  description = "Name of the Automation account that stops the database every evening. Null while create_db_schedule is false."
   value       = one(module.automation_account[*].name)
 }

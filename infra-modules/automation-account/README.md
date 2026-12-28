@@ -1,6 +1,6 @@
 # automation-account
 
-Creates an Azure Automation account with a system-assigned identity, and the PowerShell runbooks, schedules and role assignments passed to it. Liraspaces uses it in dev to stop the PostgreSQL server in the evening and start it in the morning, because Azure Database for PostgreSQL has no autoscale and no scale to zero: a stopped server is the only way to stop the compute charge.
+Creates an Azure Automation account with a system-assigned identity, and the PowerShell runbooks, schedules and role assignments passed to it. Liraspaces uses it in dev to stop the PostgreSQL server every evening (the owner starts it by hand), because Azure Database for PostgreSQL has no autoscale and no scale to zero: a stopped server is the only way to stop the compute charge.
 
 | | |
 |---|---|
@@ -103,12 +103,12 @@ Dev only for now: the dev root calls it with `create_db_schedule`. Prod keeps it
 
 ## Cost
 
-The account and the schedules cost nothing. Azure bills job run time only, and the first 500 minutes a month are free: a start and a stop job take about 1 to 3 minutes each, so two jobs a day use about 180 minutes. Beyond the free minutes the price is about $0.002 a minute (check the Azure pricing page for the current figure). The saving is the point: the dev database stopped for 12 hours a day saves about Rs 275 a day.
+The account and the schedules cost nothing. Azure bills job run time only, and the first 500 minutes a month are free: a start and a stop job take about 1 to 3 minutes each, so one job a day uses about 90 minutes. Beyond the free minutes the price is about $0.002 a minute (check the Azure pricing page for the current figure). The saving is the point: the dev database stopped for 12 hours a day saves about Rs 275 a day.
 
 ## Known issues and open questions
 
 - Azure Database for PostgreSQL has no scale to zero; a stopped server still bills for its storage.
-- A stopped server refuses changes: start it (or wait for the morning start) before `terraform apply` on the root.
+- A stopped server refuses changes: start it by hand before `terraform apply` on the root.
 - Azure restarts a server stopped by hand after 7 days. The daily evening stop catches that, because the runbook stops a Ready server whatever the reason it is running.
 - The `Basic` SKU is the only paid one and conflicts with the "never Basic or Free" wording of rule 27: DESIGN.md records it as an agreed exception, to be confirmed in review.
 - Not applied yet: the first apply may show that a private account refuses a call; see Security.

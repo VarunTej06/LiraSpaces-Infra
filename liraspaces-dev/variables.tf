@@ -192,23 +192,12 @@ variable "private_endpoint_keys" {
   }
 }
 
-# ---------- Database stop and start schedule (DESIGN.md, 17 Dec 2026) ----------
+# ---------- Database stop schedule (DESIGN.md, 17 Dec 2026) ----------
 
 variable "create_db_schedule" {
-  description = "false (default): no schedule. true: an Automation account starts the dev database in the morning and stops it in the evening (about Rs 550 a day saved while it is stopped). A stopped server refuses changes, so start it before applying this root."
+  description = "false (default): no schedule. true: an Automation account stops the dev database every evening (about Rs 550 a day saved while it is stopped); you start it by hand. A stopped server refuses changes, so start it before applying this root."
   type        = bool
   default     = false
-}
-
-variable "db_start_time" {
-  description = "Time of day (IST, HH:MM, 24 hours) the database is started."
-  type        = string
-  default     = "09:00"
-
-  validation {
-    condition     = can(regex("^([01][0-9]|2[0-3]):[0-5][0-9]$", var.db_start_time))
-    error_message = "db_start_time must be HH:MM in 24-hour form, for example 09:00."
-  }
 }
 
 variable "db_stop_time" {
@@ -219,17 +208,6 @@ variable "db_stop_time" {
   validation {
     condition     = can(regex("^([01][0-9]|2[0-3]):[0-5][0-9]$", var.db_stop_time))
     error_message = "db_stop_time must be HH:MM in 24-hour form, for example 21:00."
-  }
-}
-
-variable "db_start_days" {
-  description = "Days the database is started in the morning. It stays stopped on the other days."
-  type        = set(string)
-  default     = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-
-  validation {
-    condition     = length(var.db_start_days) > 0 && alltrue([for d in var.db_start_days : contains(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], d)])
-    error_message = "db_start_days must be a non-empty set of day names (Monday to Sunday)."
   }
 }
 

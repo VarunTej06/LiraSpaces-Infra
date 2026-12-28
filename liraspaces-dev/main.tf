@@ -252,7 +252,7 @@ module "postgresql" {
 }
 
 # ---------------------------------------------------------------------------
-# 3a. Database stop and start schedule (DESIGN.md, 17 Dec 2026)
+# 3a. Database stop schedule (DESIGN.md, 17 Dec 2026; start schedule removed 28 Dec 2026)
 # ---------------------------------------------------------------------------
 
 # A custom role that can read, start and stop one PostgreSQL server and do nothing else (not Contributor).
@@ -275,7 +275,7 @@ resource "azurerm_role_definition" "psql_start_stop_role" {
   assignable_scopes = [data.azurerm_resource_group.resource_group.id]
 }
 
-# aa-lira-ops-dev-cin: starts the database in the morning and stops it in the evening (IST). PostgreSQL Flexible Server
+# aa-lira-ops-dev-cin: stops the database every evening (IST); the owner starts it by hand. PostgreSQL Flexible Server
 # has no scale to zero, so a stopped server is the only way to stop the compute charge. The runbook acts only when the
 # server is in the state the action expects, so the daily stop also catches Azure's automatic restart after 7 days.
 module "automation_account" {
@@ -296,12 +296,6 @@ module "automation_account" {
   }
 
   schedules = {
-    dbstart = {
-      description = "Morning start of the dev database."
-      frequency   = "Week"
-      time        = var.db_start_time
-      week_days   = var.db_start_days
-    }
     dbstop = {
       description = "Evening stop of the dev database."
       frequency   = "Week"
@@ -312,11 +306,6 @@ module "automation_account" {
 
   # Parameter names must be lowercase here (an Azure rule); PowerShell matches them to the script's parameters regardless of case.
   job_schedules = {
-    dbstart = {
-      runbook    = "dbstate"
-      schedule   = "dbstart"
-      parameters = { serverresourceid = module.postgresql.id, action = "Start" }
-    }
     dbstop = {
       runbook    = "dbstate"
       schedule   = "dbstop"

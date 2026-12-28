@@ -48,9 +48,9 @@ google_client_id = "258895473399-ppfpe00ptve9kd0jntv2ssj0tuio6gmv.apps.googleuse
 enable_web_custom_domain = true
 web_custom_domain        = "dev.liraspaces.com"
 
-# Database schedule (decided 17 Dec 2026): the Automation account starts psql-lira-dev-cin at 09:00 IST Monday to Friday
-# and stops it at 21:00 IST every day (about Rs 550 a day saved while stopped). The server refuses changes while stopped:
-# start it by hand before a terraform apply on this root. Times and days: db_start_time, db_stop_time, db_start_days, db_stop_days.
+# Database schedule (decided 17 Dec 2026, start removed 28 Dec 2026): the Automation account stops psql-lira-dev-cin at 21:00 IST
+# every day (about Rs 550 a day saved while stopped). There is no start schedule: start it by hand when needed and before a
+# terraform apply on this root (a stopped server refuses changes). Stop time and days: db_stop_time, db_stop_days.
 create_db_schedule = true
 
 # Private endpoints (decided 17 Dec 2026, cost): dev keeps only the database endpoint. The others (kv, attblob, funcblob, funcqueue)
