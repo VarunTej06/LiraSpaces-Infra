@@ -50,7 +50,8 @@ resource "azurerm_automation_runbook" "runbook" {
 
   lifecycle {
     # CreatedDate comes from timestamp(); ignoring it keeps later plans clean.
-    ignore_changes = [tags["CreatedDate"]]
+    # Azure reports a PowerShell72 runbook back as "PowerShell", which would replace it (and drop its schedule link) on every apply.
+    ignore_changes = [tags["CreatedDate"], runbook_type]
   }
 }
 
