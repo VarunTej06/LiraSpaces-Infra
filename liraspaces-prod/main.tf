@@ -625,3 +625,19 @@ resource "azurerm_container_app_custom_domain" "web_custom_domain" {
     ignore_changes = [certificate_binding_type, container_app_environment_certificate_id]
   }
 }
+
+# www.<domain>, the second name of the web app. Its DNS records are a CNAME to the app's default address and TXT asuid.www.
+# The certificate is bound with `az containerapp hostname bind`, like the apex.
+resource "azurerm_container_app_custom_domain" "web_www_custom_domain" {
+  count = var.enable_web_custom_domain && var.enable_web_www_domain && var.create_container_apps ? 1 : 0
+
+  # One change at a time on the app's ingress.
+  depends_on = [azurerm_container_app_custom_domain.web_custom_domain]
+
+  name             = "www.${var.web_custom_domain}"
+  container_app_id = module.container_apps.app_ids["web"]
+
+  lifecycle {
+    ignore_changes = [certificate_binding_type, container_app_environment_certificate_id]
+  }
+}

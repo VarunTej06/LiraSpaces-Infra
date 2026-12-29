@@ -233,3 +233,9 @@ variable "web_default_origin" {
     error_message = "web_default_origin must be empty or https://<host>, without a path."
   }
 }
+
+variable "enable_web_www_domain" {
+  description = "With enable_web_custom_domain: also add www.<web_custom_domain> to the web app. The CNAME www and TXT asuid.www records must exist first."
+  type        = bool
+  default     = false
+}

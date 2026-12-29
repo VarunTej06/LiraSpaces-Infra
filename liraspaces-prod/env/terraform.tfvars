@@ -46,3 +46,4 @@ google_client_id = "258895473399-ppfpe00ptve9kd0jntv2ssj0tuio6gmv.apps.googleuse
 # Public address of prod. The DNS records (A @ and TXT asuid) are at the DNS host; the certificate is bound with az (README).
 enable_web_custom_domain = true
 web_custom_domain        = "liraspaces.com"
+enable_web_www_domain    = true
