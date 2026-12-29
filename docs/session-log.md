@@ -140,3 +140,12 @@ Detailed history by date, newest last. Read only when you need it. Current state
 ## 28 Dec 2026: stop-only database schedule
 - Checked the branches: `feat/automation-account-db-schedule` is the only branch not merged into main (9 commits ahead, none behind, no PR yet); `feat/dev-environment`, `fix/dev-deploy-wiring` and `feat/dev-google-signin` are already in main.
 - Owner decision: no morning start of the dev database (the bill kept rising while it ran); only the 21:00 IST daily stop stays. Removed the `dbstart` schedule and job link, the variables `db_start_time` and `db_start_days`; updated DESIGN.md (rows 29, naming table, decision of 17 Dec), README.md, the module README, the dev README, the dev tfvars comment and STATUS.md. The runbook and the custom role keep the Start action, for a manual run. `fmt` and `validate` pass. Not applied: the next apply destroys the start schedule and its job link; start the database by hand first.
+
+## 30 Dec 2026: prod first deploy
+
+- Decided: Lira Spaces runs prod on Container Apps (AKS will be for a different application); public for now except PostgreSQL; same SKUs as dev; database kept stopped.
+- Code: `liraspaces-prod` added; `key-vault` allows an open firewall in prod; `automation-account` ignores `runbook_type` (it replaced the runbook on every apply).
+- Applied: prod foundation (one connection reset on the first try, rerun), then prod root in passes; images built in WSL from Lira `main`; migration run from the laptop.
+- Care point: the foundation folder's local dev state is offered for migration when the backend changes. Move `terraform.tfstate` and `backend_override.tf` aside, or use a copy, before an init for prod.
+- The state account firewall got a temporary rule for the laptop, removed afterwards.
+- Open: smoke test (sign-up, ticket, upload, scan); Google sign-in; custom domain; private networking and Front Door.

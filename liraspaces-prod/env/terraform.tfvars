@@ -21,12 +21,12 @@ tags = {
 
 # Malware-scan pipeline, as in dev. On the very first apply keep create_scan_subscription false (the topic identity needs its roles first).
 create_scan_pipeline              = true
-create_scan_subscription          = false
+create_scan_subscription          = true
 malware_scanning_cap_gb_per_month = 1
 scan_api_audience                 = "api://309ad858-f44d-4456-a4ec-b633ce1468da" # the same Entra app as dev (an identifier, not a secret)
 
 # Container apps: false until the images are in acrliraprodcin and the secret database-url exists.
-create_container_apps = false
+create_container_apps = true
 web_image_tag         = "prod"
 api_image_tag         = "prod"
 
@@ -35,3 +35,6 @@ create_db_schedule = true
 
 # Only the database keeps a private endpoint for now.
 private_endpoint_keys = ["psql"]
+
+# The web app's default address, allowed by the attachments CORS (no custom domain yet).
+web_default_origin = "https://ca-lira-web-prod-cin.blackhill-2bd16069.centralindia.azurecontainerapps.io"
