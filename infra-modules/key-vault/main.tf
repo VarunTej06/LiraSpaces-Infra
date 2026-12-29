@@ -41,10 +41,10 @@ resource "azurerm_key_vault" "key_vault" {
       error_message = "public_network_access_enabled is true but allowed_ip_addresses is empty: set TF_VAR_allowed_ip_addresses, otherwise nobody could read or write secrets."
     }
 
-    # An open firewall is for dev only (DESIGN.md, 17 Dec 2026) and only makes sense with public access on.
+    # An open firewall only makes sense with public access on. Which environments may use it is a root decision (DESIGN.md section 10).
     precondition {
-      condition     = var.network_default_action == "Deny" || (var.environment != "prod" && var.public_network_access_enabled)
-      error_message = "network_default_action = \"Allow\" needs public_network_access_enabled = true and is never allowed in prod."
+      condition     = var.network_default_action == "Deny" || var.public_network_access_enabled
+      error_message = "network_default_action = \"Allow\" needs public_network_access_enabled = true."
     }
 
     # CreatedDate comes from timestamp(); ignoring it keeps later plans clean.
