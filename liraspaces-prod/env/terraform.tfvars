@@ -38,3 +38,10 @@ private_endpoint_keys = ["psql"]
 
 # The web app's default address, allowed by the attachments CORS (no custom domain yet).
 web_default_origin = "https://ca-lira-web-prod-cin.blackhill-2bd16069.centralindia.azurecontainerapps.io"
+
+# Google sign-in, on by default in prod (30 Dec 2026). The client id is an identifier; the secret and token key are Key Vault secrets.
+google_client_id = "258895473399-ppfpe00ptve9kd0jntv2ssj0tuio6gmv.apps.googleusercontent.com"
+
+# Public address of prod. The DNS records (A @ and TXT asuid) are at the DNS host; the certificate is bound with az (README).
+enable_web_custom_domain = true
+web_custom_domain        = "liraspaces.com"

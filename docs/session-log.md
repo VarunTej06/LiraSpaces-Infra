@@ -149,3 +149,4 @@ Detailed history by date, newest last. Read only when you need it. Current state
 - Care point: the foundation folder's local dev state is offered for migration when the backend changes. Move `terraform.tfstate` and `backend_override.tf` aside, or use a copy, before an init for prod.
 - The state account firewall got a temporary rule for the laptop, removed afterwards.
 - Open: smoke test (sign-up, ticket, upload, scan); Google sign-in; custom domain; private networking and Front Door.
+- Later the same day: `liraspaces.com` and Google sign-in turned on in prod; certificate issued and bound (the first bind call timed out after creating the certificate, so it was bound in a second step).
