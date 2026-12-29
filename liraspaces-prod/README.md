@@ -1,0 +1,19 @@
+# liraspaces-prod
+
+The prod environment. Its own code and state (`tfstate-prod` container, `liraspaces.tfstate`). It calls the same modules as [liraspaces-dev](../liraspaces-dev/README.md) with the same SKUs; see that README for what each call makes, the roles and the scan flow (names end in `-prod-cin`).
+
+## How prod differs from dev (DESIGN.md, 30 Dec 2026)
+
+- Public for now (Entra authentication only), except PostgreSQL, which has the one private endpoint. Private networking and Front Door come later.
+- Key Vault: purge protection on, soft delete 90 days.
+- Google sign-in and the custom domain are not set up (`google_client_id` is null, `enable_web_custom_domain` is false).
+- While there is no custom domain, set `web_default_origin` to the output `web_origin` so browsers may upload attachments.
+- The database is kept stopped. `aa-lira-ops-prod-cin` stops it at 21:00 IST every day; start it by hand (`az postgres flexible-server start -g rg-lira-prod-cin -n psql-lira-prod-cin`) to use the app and before any apply.
+
+## Order
+
+1. `liraspaces-foundation` applied for prod.
+2. `terraform init`, then `apply -var-file=env/terraform.tfvars` with `create_container_apps = false`, `create_scan_subscription = false`, `bootstrap_public_access = true`.
+3. Push `liraspaces-api:prod` and `liraspaces-web:prod` to `acrliraprodcin`, run the migration, write the secret `database-url` (dev README, steps 3 to 6).
+4. Apply with `create_container_apps = true` and `create_scan_subscription = true`; set `web_default_origin`; apply again.
+5. Deploy the Function code (dev README, scan pipeline section), set `bootstrap_public_access` back to false, apply, stop the database.

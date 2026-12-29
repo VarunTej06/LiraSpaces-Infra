@@ -1,0 +1,37 @@
+subscription_id = "023085d5-c6b5-4ac4-a9b6-b84306f5ea9f" # an identifier, not a secret (DESIGN.md section 5)
+
+# prod (committed: names only, no secrets, no IP address).
+# Public for now except PostgreSQL (DESIGN.md, 30 Dec 2026). To apply from a laptop set, outside git:
+#   -var bootstrap_public_access=true and TF_VAR_allowed_ip_addresses (database firewall, for the migration)
+# Also set TF_VAR_alert_email_receivers. The database must be started before any apply.
+bootstrap_public_access = false
+
+tags = {
+  Application           = "Lira Spaces"
+  Owner                 = "Varun"
+  CostCenter            = "CC-Prod"
+  CostCenterEnvironment = "CC-Prod"
+  ManagedBy             = "Terraform"
+  Repository            = "LiraSpaces-Infra"
+  Purpose               = "Lira Spaces Prod-Resources"
+  BusinessContact       = "Y Varun Tej"
+  SupportContact        = "T Sumanth; K Naveen"
+  Criticality           = "high"
+}
+
+# Malware-scan pipeline, as in dev. On the very first apply keep create_scan_subscription false (the topic identity needs its roles first).
+create_scan_pipeline              = true
+create_scan_subscription          = false
+malware_scanning_cap_gb_per_month = 1
+scan_api_audience                 = "api://309ad858-f44d-4456-a4ec-b633ce1468da" # the same Entra app as dev (an identifier, not a secret)
+
+# Container apps: false until the images are in acrliraprodcin and the secret database-url exists.
+create_container_apps = false
+web_image_tag         = "prod"
+api_image_tag         = "prod"
+
+# Database: stopped at 21:00 IST every day; start it by hand when needed and before an apply.
+create_db_schedule = true
+
+# Only the database keeps a private endpoint for now.
+private_endpoint_keys = ["psql"]
