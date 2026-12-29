@@ -30,8 +30,9 @@ create_container_apps = true
 web_image_tag         = "prod"
 api_image_tag         = "prod"
 
-# Database: stopped at 21:00 IST every day; start it by hand when needed and before an apply.
+# Database: stopped at 18:00 IST every day; start it by hand when needed and before an apply.
 create_db_schedule = true
+db_stop_time       = "18:00"
 
 # Only the database keeps a private endpoint for now.
 private_endpoint_keys = ["psql"]

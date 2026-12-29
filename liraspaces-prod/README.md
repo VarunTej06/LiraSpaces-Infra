@@ -8,7 +8,7 @@ The prod environment. Its own code and state (`tfstate-prod` container, `liraspa
 - Key Vault: purge protection on, soft delete 90 days.
 - Address `https://liraspaces.com`, Google sign-in on. DNS: A `@` to the Container Apps environment's static IP, TXT `asuid` with the verification id. After the first apply with the domain on, bind the certificate once: `az containerapp hostname bind -g rg-lira-prod-cin -n ca-lira-web-prod-cin --environment cae-lira-prod-cin --hostname liraspaces.com --validation-method HTTP`.
 - Key Vault secrets made by hand: `google-client-secret`, `token-encryption-key` (32 random bytes, base64), `database-url`.
-- The database is kept stopped. `aa-lira-ops-prod-cin` stops it at 21:00 IST every day; start it by hand (`az postgres flexible-server start -g rg-lira-prod-cin -n psql-lira-prod-cin`) to use the app and before any apply.
+- The database is kept stopped. `aa-lira-ops-prod-cin` stops it at 18:00 IST every day; start it by hand (`az postgres flexible-server start -g rg-lira-prod-cin -n psql-lira-prod-cin`) to use the app and before any apply.
 
 ## Order
 

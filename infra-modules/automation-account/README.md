@@ -112,3 +112,5 @@ The account and the schedules cost nothing. Azure bills job run time only, and t
 - Azure restarts a server stopped by hand after 7 days. The daily evening stop catches that, because the runbook stops a Ready server whatever the reason it is running.
 - The `Basic` SKU is the only paid one and conflicts with the "never Basic or Free" wording of rule 27: DESIGN.md records it as an agreed exception, to be confirmed in review.
 - Not applied yet: the first apply may show that a private account refuses a call; see Security.
+
+Changing a schedule's `time` rebuilds that schedule and its job links (`terraform_data.schedule_time`); the first run is then two days after the plan. A change to `week_days` or `frequency` alone updates in place.

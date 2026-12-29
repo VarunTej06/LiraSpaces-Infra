@@ -56,6 +56,13 @@ resource "azurerm_automation_runbook" "runbook" {
 }
 
 # The schedules: when a runbook may run.
+# Holds each schedule's time of day: a change rebuilds the schedule, because its start_time is otherwise ignored.
+resource "terraform_data" "schedule_time" {
+  for_each = var.schedules
+
+  input = each.value.time
+}
+
 resource "azurerm_automation_schedule" "schedule" {
   for_each = var.schedules
 
@@ -75,7 +82,8 @@ resource "azurerm_automation_schedule" "schedule" {
 
   lifecycle {
     # The start time is only for the first run; without this every plan would move it forward.
-    ignore_changes = [start_time]
+    ignore_changes       = [start_time]
+    replace_triggered_by = [terraform_data.schedule_time[each.key]]
   }
 }
 
@@ -88,6 +96,11 @@ resource "azurerm_automation_job_schedule" "job_schedule" {
   runbook_name            = azurerm_automation_runbook.runbook[each.value.runbook].name
   schedule_name           = azurerm_automation_schedule.schedule[each.value.schedule].name
   parameters              = each.value.parameters
+
+  # Azure drops the link when a schedule is rebuilt, so make it again.
+  lifecycle {
+    replace_triggered_by = [azurerm_automation_schedule.schedule]
+  }
 }
 
 # Roles of the account's identity (give the narrowest scope that works).
