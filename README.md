@@ -17,7 +17,7 @@ LiraSpaces-Infra/
 ├── lira-state-bootstrap/                # run once: the state resource group, account and containers
 ├── liraspaces-foundation/               # one code set; env/dev.tfvars, prod.tfvars
 ├── liraspaces-dev/                      # dev: reads the foundation, calls the modules (today: attachments storage)
-├── liraspaces-prod/                     # (to come) same files, its own code and state
+├── liraspaces-prod/                     # same files, its own code and state
 ```
 
 ## The three layers
@@ -96,7 +96,7 @@ Every resource carries these. A module rejects a call whose `var.tags` misses a 
 | `Application` | `Lira Spaces` | Caller |
 | `Environment` | `dev`, `prod`, `shared` | Caller |
 | `Owner` | first name of the person accountable | Caller |
-| `CostCenter` | per calling root: `CC-Bootstrap` (`lira-state-bootstrap`), `CC-Foundation` (`liraspaces-foundation`, the same for dev and prod), `CC-Dev` (`liraspaces-dev`). One value per calling root, so every resource it creates shares it | Caller |
+| `CostCenter` | per calling root: `CC-Bootstrap` (`lira-state-bootstrap`), `CC-Foundation` (`liraspaces-foundation`, the same for dev and prod), `CC-Dev` (`liraspaces-dev`), `CC-Prod` (`liraspaces-prod`). One value per calling root, so every resource it creates shares it | Caller |
 | `CostCenterEnvironment` | the cost centre split by environment: `CC-Foundation-Dev`, `CC-Foundation-Prod`; the same as `CostCenter` where a root has one environment | Caller |
 | `Purpose` | what the calling root is for: `State management - Bootstrap-Resources`, `Lira Spaces Foundation-Resources`, `Lira Spaces Dev-Resources` | Caller |
 | `BusinessContact` | one name, initial first: `Y Varun Tej` (never an email) | Caller |
