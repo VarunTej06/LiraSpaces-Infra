@@ -27,7 +27,7 @@ scan_api_audience                 = "api://309ad858-f44d-4456-a4ec-b633ce1468da"
 
 # Container apps: false until the images are in acrliraprodcin and the secret database-url exists.
 create_container_apps = true
-web_image_tag         = "prod"
+web_image_tag         = "prod-2"
 api_image_tag         = "prod"
 
 # Database: stopped at 18:00 IST every day; start it by hand when needed and before an apply.
